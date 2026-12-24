@@ -11,7 +11,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, MediaGa
 import type { Attachment } from "./frame.ts";
 import { colorOf } from "./colors.ts";
 import * as discordArt from "./discord-art.ts";
-import { RECAP, customId } from "./custom-ids.ts";
+import { PRIVACY, RECAP, customId } from "./custom-ids.ts";
 import { escapeMd } from "./mentions.ts";
 import { commandMention } from "./command-mentions.ts";
 import { dashboardPageButton } from "./dashboard-link.ts";
@@ -241,6 +241,9 @@ function scopeButtons(t: PanelText, view: RecapView, opened: boolean): ButtonBui
   return present([view.canSwitch ? button(customId(RECAP, "scope", otherScope, view.mode, key), otherScope === "me" ? t.toMine : t.toGuild) : null, view.canShare && opened ? button(customId(RECAP, "share", view.scope, key), t.shareButton, ButtonStyle.Primary) : null]);
 }
 
+// 꺼진 내 기록 켜기. 누르면 /privacy에서 사용 설정을 누른 것처럼 이 메시지가 바뀐다(처음이면 만 14세 확인 화면). 확인 화면에서 취소하면 보던 리캡으로 돌아오도록 보기와 기간을 싣는다
+const turnOnButton = (t: PanelText, view: RecapView) => (view.scope === "me" && !view.recording ? button(customId(PRIVACY, "on", "recap", view.mode, recapKey(view.period)), t.turnOn, ButtonStyle.Success) : null);
+
 // 이미지와 상세 바꾸기(리캡이 열렸을 때)
 const modeButton = (t: PanelText, view: RecapView) => {
   const otherMode: RecapMode = view.mode === "image" ? "detail" : "image";
@@ -305,8 +308,13 @@ function imageBody(t: PanelText, view: RecapView, files: Attachment[], note: str
   return box;
 }
 
-// 열리지 않은 리캡: 제목과 안내(더 들어야 하는 시간, 꺼진 기록을 켜는 명령)
-const closedBody = (t: PanelText, view: RecapView) => container().addTextDisplayComponents(new TextDisplayBuilder().setContent(`${headingOf(t, view)}\n${view.recording ? `${t.closed}\n${t.need(view.recap.needMs)}` : view.scope === "guild" ? t.guildOff(commandMention("setting", view.guildId)) : t.meOff(commandMention("privacy", view.guildId))}`));
+// 열리지 않은 리캡의 안내: 더 들어야 하는 시간, 꺼진 서버 기록을 켜는 명령, 내 기록이 무엇을 남기는지(켜기 버튼은 조작 칸에)
+function closedNote(T: BotText, view: RecapView): string {
+  const t = T.recap.panel();
+  if (view.recording) return `${t.closed}\n${t.need(view.recap.needMs)}`;
+  return view.scope === "guild" ? t.guildOff(commandMention("setting", view.guildId)) : `${t.meOff}\n${T.privacy.panel().about}`;
+}
+const closedBody = (T: BotText, view: RecapView) => container().addTextDisplayComponents(new TextDisplayBuilder().setContent(`${headingOf(T.recap.panel(), view)}\n${closedNote(T, view)}`));
 
 // 메시지 맨 위의 제목(누구의 어느 기간 리캡)
 const headingOf = (t: PanelText, view: RecapView) => `### ${icon("recap")} ${t.heading(view.scope, escapeMd(view.name), periodName(t, view.period), view.ongoing)}`;
@@ -329,7 +337,7 @@ function controlSections(T: BotText, view: RecapView, opened: boolean, detail: {
     sections.push(present<Row | TextDisplayBuilder>([paging ? new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(paging.menu) : null, buttonRow([...(paging?.steps ?? []), ...scope]), small.length ? new TextDisplayBuilder().setContent(small.join("\n")) : null]));
   }
   if (view.recording) sections.push([new ActionRowBuilder<ButtonBuilder>().addComponents(kindButtons(t, view)), new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(periodMenu(t, view))]);
-  const last = buttonRow(present([opened ? modeButton(t, view) : null, ...(detail ? [] : scope), more]));
+  const last = buttonRow(present([opened ? modeButton(t, view) : null, ...(detail ? [] : scope), turnOnButton(t, view), more]));
   if (last) sections.push([last]);
   return sections.filter((s) => s.length);
 }
@@ -359,7 +367,7 @@ function recapPanel(T: BotText, view: RecapView): { view: ContainerBuilder; file
   const detail = opened && view.mode === "detail" && pages.length ? { pages, at } : null;
   const c: Ctx = { T, d: T.recap.detail(), C: T.recapCards.cards, view };
   let box: ContainerBuilder;
-  if (!opened) box = closedBody(t, view);
+  if (!opened) box = closedBody(T, view);
   else if (detail) box = detailBody(c, pages[at] as RecapChapter);
   else box = imageBody(t, view, files, note);
   // 상세 보기의 작은 글: 집계 안내(첫 페이지만)

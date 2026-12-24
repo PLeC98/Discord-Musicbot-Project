@@ -5,7 +5,8 @@
 
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import type { Client } from "discord.js";
+import { EventEmitter } from "node:events";
+import { Events, type Client } from "discord.js";
 import { useDocument } from "../helpers/config-docs.ts";
 import * as documents from "../../src/config/documents.ts";
 
@@ -14,6 +15,7 @@ useDocument("genres", { defaults: { prefetchCount: 1 }, genres: { 락: { sources
 
 const config = (await import("../../src/config/index.ts")).default;
 const { linkRows } = await import("../../src/dashboard/status/links.ts");
+const gateway = await import("../../src/dashboard/status/gateway.ts");
 const { logRuleLine } = await import("../../src/rules/text/index.ts");
 const { rule } = await import("../../src/rules/rule-problem.ts");
 type RuleProblem = import("../../src/rules/rule-problem.ts").RuleProblem;
@@ -49,6 +51,20 @@ test("쓰지 않음: 꺼 둠, 키 없음, 그 출처를 쓰는 장르가 없음"
   assert.deepEqual(off, { sponsorblock: "꺼 둠", potoken: "꺼 둠", ai: "꺼 둠", listenbrainz: "토큰 없음", animethemes: "이 출처를 쓰는 장르가 없음", anisongdb: "이 출처를 쓰는 장르가 없음", utaitedb: "이 출처를 쓰는 장르가 없음", touhoudb: "이 출처를 쓰는 장르가 없음", acoustid: "키 없음" });
 });
 
+test("자동재생을 껐으면 곡을 고르는 데만 쓰는 서비스와 AI 보조는 꺼 둠. 청취 기록도 쓰는 VocaDB는 그대로", () => {
+  const saved = documents.get("genres") as object;
+  useDocument("genres", { ...saved, enabled: false });
+  try {
+    assert.deepEqual(
+      ["ai", "lastfm", "listenbrainz", "touhoudb"].map((id) => rowOf(id).note),
+      Array(4).fill("꺼 둠"),
+    );
+    assert.equal(rowOf("vocadb").state, "idle");
+  } finally {
+    useDocument("genres", saved);
+  }
+});
+
 test("호출한 결과: 없으면 쉼, 마지막이 실패면 실패, 오래 걸렸거나 최근 실패가 잦으면 느림", () => {
   assert.equal(rowOf("lastfm").state, "idle");
 
@@ -68,6 +84,12 @@ test("호출한 결과: 없으면 쉼, 마지막이 실패면 실패, 오래 걸
 
 test("디스코드는 게이트웨이, POToken은 서버 프로세스로 본다", () => {
   assert.deepEqual([rowOf("discord").state, rowOf("discord").latencyMs], ["ok", 48]);
+  const socket = new EventEmitter();
+  const stop = gateway.watchGateway(socket as unknown as Client);
+  socket.emit(Events.ShardDisconnect, { code: 4004 }, 0);
+  assert.deepEqual([rowOf("discord").state, rowOf("discord").error], ["fail", "키가 거절됨"]);
+  stop();
+  gateway._reset();
   config.bgutil.enabled = true;
   assert.deepEqual([rowOf("potoken").state, rowOf("potoken").note], ["fail", "서버가 떠 있지 않음"]);
 });

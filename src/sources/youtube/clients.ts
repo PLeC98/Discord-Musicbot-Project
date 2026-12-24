@@ -15,7 +15,7 @@ import { L } from "../../infra/log/text.ts";
 
 // yt-dlp가 알아듣는 것을 확인한 클라이언트 이름. 목록에 없는 이름은 기동 시 한 줄 알리고 상태 화면에 표시만 한다.
 // 필터링하지 않고 그대로 yt-dlp에 넘긴다(필터링하면 yt-dlp가 나중에 추가하는 클라이언트를 막게 된다).
-const KNOWN = ["web", "web_safari", "web_embedded", "web_music", "web_creator", "mweb", "android", "android_vr", "ios", "tv", "tv_simply", "tv_downgraded", "visionos"];
+const KNOWN = ["web", "web_safari", "web_embedded", "web_music", "web_creator", "mweb", "android", "android_vr", "ios", "tv", "tv_simply", "tv_downgraded", "tv_samsung", "visionos", "ios_producer"];
 
 // POToken이 있어야 제대로 되는 것. 유튜브가 바꾸면 이 표가 먼저 틀려지므로, 판단의 최종 근거는 실행 중 관측값이다.
 //

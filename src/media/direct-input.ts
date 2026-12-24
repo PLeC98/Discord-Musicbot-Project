@@ -14,7 +14,7 @@ import config from "../config/index.ts";
 import * as SafeUrl from "../infra/safe-url.ts";
 import * as directSource from "../sources/direct.ts";
 import { OPEN_ACCEPT } from "../sources/direct-open.ts";
-import type { HlsFragments, HlsPart, HlsPour } from "../sources/hls.ts";
+import type { Hls, HlsFragments, HlsPart, HlsPour } from "../sources/hls.ts";
 import { codedError, messageOf } from "../rules/error-kind.ts";
 import { streamFragments, type FragmentSource } from "./fragment-stream.ts";
 import { createChunkedStream, readerOf, type RangeFetch } from "./chunked-stream.ts";
@@ -32,19 +32,24 @@ type DirectInput = Readable & {
   headers?: Record<string, unknown>;
   live: boolean;
   bounded: boolean;
+  /** 끝이 없는 방송(인터넷 라디오)이다. 응답 본문이 끝나면 연결이 끊긴 것으로 본다 */
+  endless?: boolean;
   resumable?: Resumable;
   /** 내보내기 시작하는 곡 안의 위치(ms). HLS VOD는 그 위치를 포함한 세그먼트부터 */
   startedAtMs?: number;
   describe?(): LogText;
+  /** 라이브 HLS 목록의 맨 끝 세그먼트(sources/hls) */
+  newestPart?(): string | null;
 };
 /**
  * startMs: 곡 안의 시작 위치(HLS VOD만 세그먼트 단위로 맞춘다. 나머지는 ffmpeg의 -ss)
  * liveOnly: 라이브로 추가된 곡이다. HLS의 목록이 끝났으면 틀지 않고 live-ended(다시보기를 처음부터 틀지 않는다)
+ * reopen: 끊긴 라이브를 다시 연다. after는 끊기기 전 재생의 목록에 있던 맨 끝 세그먼트. HLS 목록이 그대로면 송출이 멎은 것이라 열지 않는다(열면 들려준 끝부분을 되풀이한다)
  * onResumed: HLS 세그먼트가 끊겼다 이어 받기 시작했을 때(파일은 여는 쪽의 청크 스트림이 알린다)
  * onTitle: 인터넷 라디오가 보낸 곡 제목(sources/radio-titles)
  */
-type InputOptions = { startMs?: number; liveOnly?: boolean; bodyIdleMs?: number; onResumed?: (info: Resumed) => void; onTitle?: (title: StreamTitle) => void };
-type Open = (url: string, net?: undefined, opts?: { bodyIdleMs?: number; onTitle?: (title: StreamTitle) => void }) => Promise<directSource.DirectOpen>;
+type InputOptions = { startMs?: number; liveOnly?: boolean; reopen?: { after: string | null } | null; bodyIdleMs?: number; onResumed?: (info: Resumed) => void; onTitle?: (title: StreamTitle) => void };
+type Open = (url: string, net?: undefined, opts?: { bodyIdleMs?: number; reopening?: boolean; onTitle?: (title: StreamTitle) => void }) => Promise<directSource.DirectOpen>;
 type GuardedGet = (url: string, deps: undefined, opts: { accept: SafeUrl.Accept; from?: number; to?: number; ifRange?: string; signal?: AbortSignal }) => Promise<Readable & { headers?: Record<string, unknown>; status?: number }>;
 
 /** 처음 응답의 검증값. 강한 ETag(W/ 가 아닌 것), 없으면 Last-Modified */
@@ -84,18 +89,23 @@ function guardedRanges(get: GuardedGet = SafeUrl.getStream): RangeFetch {
   };
 }
 
-async function openDirectInput(url: string, { startMs = 0, liveOnly = false, bodyIdleMs, onResumed, onTitle }: InputOptions = {}, open: Open = directSource.open): Promise<DirectInput> {
-  const opened = await open(url, undefined, { bodyIdleMs, onTitle });
-  if (opened.kind === "file") {
-    const { body, radio, length } = opened;
-    const bounded = !radio && length !== null;
-    // 상한을 넘는 파일은 잇지 않는다(첫 응답이 상한에서 끊는다)
-    const resumable = bounded && length <= OPEN_ACCEPT.maxBytes ? { url: body.url ?? url, totalBytes: length, validator: validatorOf(body.headers), fetch: guardedRanges() } : undefined;
-    return Object.assign(body, { live: radio, bounded, ...(resumable ? { resumable } : {}) });
-  }
-  const { hls } = opened;
+async function openDirectInput(url: string, options: InputOptions = {}, open: Open = directSource.open): Promise<DirectInput> {
+  const { bodyIdleMs, onTitle, reopen } = options;
+  const opened = await open(url, undefined, { bodyIdleMs, reopening: Boolean(reopen), onTitle });
+  if (opened.kind === "hls") return hlsInput(url, opened.hls, options);
+  const { body, radio, length } = opened;
+  const bounded = !radio && length !== null;
+  // 상한을 넘는 파일은 잇지 않는다(첫 응답이 상한에서 끊는다)
+  const resumable = bounded && length <= OPEN_ACCEPT.maxBytes ? { url: body.url ?? url, totalBytes: length, validator: validatorOf(body.headers), fetch: guardedRanges() } : undefined;
+  return Object.assign(body, { live: radio, bounded, endless: radio, ...(resumable ? { resumable } : {}) });
+}
+
+function hlsInput(url: string, hls: Hls, { startMs = 0, liveOnly = false, reopen, onResumed }: InputOptions): DirectInput {
   if (liveOnly && !hls.live) throw codedError("live-ended", L.link.liveHlsPlaylistEnded({ url }));
-  return Object.assign(streamFragments(pouringSource(hls.fragments(startMs), onResumed), { stallMs: hls.idleMs }), { live: hls.live, bounded: !hls.live });
+  const fragments = hls.fragments(startMs);
+  if (hls.live && reopen?.after && fragments.newest() === reopen.after) throw codedError("direct-unavailable", L.link.liveHlsPlaylistStale({ url }));
+  const stream = streamFragments(pouringSource(fragments, onResumed), { stallMs: hls.idleMs });
+  return Object.assign(stream, { live: hls.live, bounded: !hls.live, ...(hls.live ? { newestPart: () => fragments.newest() } : {}) });
 }
 
 const ignore = () => {

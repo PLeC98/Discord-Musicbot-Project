@@ -19,7 +19,7 @@ function lineFormatProblems(format: string): Problem[] {
 }
 
 // AI 설정의 키 순서(기본 설정 문서와 같다). 저장은 받은 순서대로 두므로 대시보드가 이 순서로 보낸다(내보내기 글이 읽기 좋게)
-const AI_KEY_ORDER = ["enabled", "provider", "baseUrl", "location", "project", "timeoutMs", "retries", "totalTimeoutMs", "retryTimeouts", "retryDelayMs", "retryDelayMaxMs", "retryStatus", "batchSize", "skipConfident", "list", "model", "params", "extra", "hideModels", "promptNames"] as const;
+const AI_KEY_ORDER = ["enabled", "provider", "baseUrl", "location", "project", "timeoutMs", "retries", "totalTimeoutMs", "retryTimeouts", "retryDelayMs", "retryDelayMaxMs", "retryStatus", "batchSize", "skipConfident", "list", "model", "params", "prices", "extra", "hideModels", "promptNames"] as const;
 
 // 모델이 받는 수치 필드. 범위를 벗어나거나 수가 아니면 같은 문구
 /** 요청 하나의 시간 한도 범위(ms). 저장과 운영자 패널의 테스트가 같이 쓴다 */
@@ -34,8 +34,15 @@ const between = (key: string, min: number, max: number) =>
     coded("ai-between", { key, min, max }),
   );
 
-// 옛 필드. 남아 있으면 조용히 무시되므로 알린다
-const gone = (message: string) => present(() => false, message);
+/** 모델 하나에 직접 입력한 가격(100만 토큰당 달러). cached: 캐시에서 읽은 입력, 비우면 입력 가격과 같다 */
+type OwnPrice = { input?: number | null; output?: number | null; cached?: number | null };
+/** 프로바이더 → 모델 ID → 가격 */
+type OwnPrices = Record<string, Record<string, OwnPrice | undefined> | undefined>;
+
+const isTable = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const isPrice = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= 0;
+// 한쪽만 있으면 비용을 계산할 수 없다
+const isOwnPrice = (v: unknown) => isTable(v) && isPrice(v.input) && isPrice(v.output) && (v.cached == null || isPrice(v.cached));
 
 const list = z
   .object(
@@ -58,8 +65,6 @@ const aiFile = z.preprocess(
       provider: present((v) => typeof v === "string" && PROVIDERS.includes(v), coded("ai-provider", { providers: PROVIDERS.join(", ") })),
       // 끄면 고른 프로바이더, 모델은 그대로 두고 호출하지만 않는다. 없으면 provider가 off인지로 판단한다
       enabled: present((v) => typeof v === "boolean", "ai-enabled"),
-      // 온도도 모델이 받는 필드 하나라 params 아래에 모델별로 둔다
-      temperature: gone("ai-temperature"),
       timeoutMs: between("timeoutMs", AI_TIMEOUT_RANGE.min, AI_TIMEOUT_RANGE.max),
       batchSize: between("batchSize", 1, 50),
       // 글자 "false"는 참으로 읽힌다. 참, 거짓으로만 받는다
@@ -77,7 +82,6 @@ const aiFile = z.preprocess(
         .string({ error: "ai-extra-text" })
         .refine((v) => !setsSecretHeader(v), "ai-secret-header")
         .nullish(),
-      prompt: gone("ai-prompt-field"),
       project: z.string({ error: "ai-project" }).nullish(),
       location: z
         .string({ error: "ai-location-text" })
@@ -92,6 +96,8 @@ const aiFile = z.preprocess(
           { error: "ai-params-shape" },
         )
         .nullish(),
+      // 가격표에 없는 모델의 가격. 같은 모델도 파는 곳마다 값이 달라 프로바이더로 한 겹 더 나눈다
+      prices: z.record(z.string(), z.record(z.string(), present(isOwnPrice, "ai-price"), { error: "ai-prices-shape" }), { error: "ai-prices-shape" }).nullish(),
       // 모델 목록에서 가릴 이름(글롭). 저쪽 목록에는 영상, 이미지 모델도 섞여 나온다.
       hideModels: present((v) => Array.isArray(v) && v.every((one) => typeof one === "string"), "ai-hide-models"),
       // 대시보드에서 어느 섹션인지 알아보려고 붙이는 이름. 프롬프트 섹션에는 이름 필드가 없어 여기 두므로 순서가 섹션과 같아야 한다
@@ -113,16 +119,20 @@ const aiFile = z.preprocess(
 /** 꺼 두었는지(enabled: false). 꺼 두면 나머지 필드를 따지지 않는다 */
 const aiSwitchedOff = (data: unknown) => !!data && typeof data === "object" && (data as { enabled?: unknown }).enabled === false;
 
-/** AI 설정의 문제 목록. 꺼 두었어도 비밀 헤더는 막는다(설정은 평문으로 남고 내보내기에도 담긴다). 위치 값은 params 아래의 모델(model) */
+/** AI 설정의 문제 목록. 꺼 두었어도 비밀 헤더는 막는다(설정은 평문으로 남고 내보내기에도 담긴다). 위치 값은 params, prices 아래의 모델(model) */
 function aiProblems(data: unknown): RuleProblem[] {
   if (aiSwitchedOff(data)) {
     const extra = (data as { extra?: unknown }).extra;
     return typeof extra === "string" && setsSecretHeader(extra) ? [rule("ai-secret-header")] : [];
   }
-  return problemsOf(aiFile, data, (path) => ({ model: path[0] === "params" && path[1] !== undefined ? String(path[1]) : undefined }));
+  return problemsOf(aiFile, data, (path) => {
+    const model = path[0] === "params" ? path[1] : path[0] === "prices" ? path[2] : undefined;
+    return { model: model === undefined ? undefined : String(model) };
+  });
 }
 
 /** 막지 않는 경고: 추가 파라미터에서 파싱에 실패해 빠지는 줄(그 줄만 빼고 요청은 그대로 보낸다) */
 const aiWarnings = (data: unknown): RuleProblem[] => (data && typeof data === "object" ? extraLineProblems((data as { extra?: unknown }).extra) : []);
 
 export { aiProblems, aiWarnings, aiSwitchedOff, AI_KEY_ORDER, AI_TIMEOUT_RANGE, lineFormatProblems };
+export type { OwnPrice, OwnPrices };

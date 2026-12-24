@@ -6,8 +6,8 @@
 
 import type { RuleProblem } from "../rules/rule-problem.ts";
 
-/** 호출하는 외부 서비스. anilist, github, modelsdev, discord, dbip는 화면에 행이 없다(다른 작업의 일부: 커버 이미지, 업데이트 확인, AI 가격표 다운로드, 앱 이모지 이미지 비교, IP 위치 DB 다운로드) */
-const SERVICES = ["youtube", "spotify", "soundcloud", "sponsorblock", "potoken", "ai", "lastfm", "listenbrainz", "animethemes", "anisongdb", "anilist", "vocadb", "utaitedb", "touhoudb", "musicbrainz", "itunes", "acoustid", "github", "modelsdev", "discord", "dbip"] as const;
+/** 호출하는 외부 서비스. anilist, github, modelsdev, discord, dbip, cloudflare는 화면에 행이 없다(다른 작업의 일부: 커버 이미지, 업데이트 확인, AI 가격표 다운로드, 앱 이모지 이미지 비교, IP 위치 DB 다운로드, 터널 프로그램 다운로드) */
+const SERVICES = ["youtube", "spotify", "soundcloud", "sponsorblock", "potoken", "ai", "lastfm", "listenbrainz", "animethemes", "anisongdb", "anilist", "vocadb", "utaitedb", "touhoudb", "musicbrainz", "itunes", "acoustid", "github", "modelsdev", "discord", "dbip", "cloudflare"] as const;
 type Service = (typeof SERVICES)[number];
 
 /** 한 번 호출한 결과. error는 실패의 원인(link-로 시작하는 규칙 문제, 화면이 그 언어로 변환한다) */

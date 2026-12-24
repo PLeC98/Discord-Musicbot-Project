@@ -22,7 +22,7 @@ import { requireAuth } from "../../src/dashboard/middleware/require-auth.ts";
 import { requireOwner } from "../../src/dashboard/middleware/require-owner.ts";
 import { errorHandler } from "../../src/dashboard/middleware/error-handler.ts";
 import * as secrets from "../../src/store/secrets.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 import * as listen from "../helpers/listen.ts";
 import { cookieJar } from "../helpers/cookie-jar.ts";
 import config from "../../src/config/index.ts";

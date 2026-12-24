@@ -149,7 +149,7 @@ test("캐시 파일이 있으면 그 태그에서 찾고 원본을 열지 않는
   const cover = await bakeCover(fs.readFileSync(at("cover.jpg")));
   await audioConvert.toCacheOpus(at("a.mp3"), file, { tags: { title: "캐시 제목", artist: null, album: "캐시 앨범" }, cover });
   audioCache.recordDownloadStart(key, { title: "캐시" });
-  audioCache.recordDownloadComplete(key, file, fs.statSync(file).size, { title: "캐시" }, { durationSec: 3, audioVersion: null });
+  audioCache.recordDownloadComplete(key, fs.statSync(file).size, { title: "캐시" }, { durationSec: 3, audioVersion: null });
 
   embeddedArt.want([track]);
   await settled();

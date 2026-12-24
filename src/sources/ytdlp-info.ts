@@ -54,6 +54,8 @@ const SHAPE = {
   available_at: num,
   // 세그먼트 목록으로만 주는 포맷(유튜브 post_live의 http_dash_segments). 세그먼트마다 주소
   fragments: z.array(z.object({ url: str.optional() }).loose()),
+  // 막 끝난 방송은 세그먼트의 첫 주소와 끝 주소만 받는다(youtube/ended-live)
+  fragment_ends: z.object({ first: str, last: str }),
   formats: z.array(z.unknown()),
   // 여러 곡(항목은 호출부가 하나씩 다시 읽는다)
   entries: z.array(z.unknown()),

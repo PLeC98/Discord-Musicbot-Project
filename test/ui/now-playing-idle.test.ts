@@ -12,6 +12,7 @@ import { NowPlayingPanel } from "../../src/ui/now-playing-panel.ts";
 import * as tempStore from "../helpers/temp-store.ts";
 import * as playerEvents from "../../src/player/events.ts";
 import { withConfig } from "../helpers/config.ts";
+import { useDefaultDocuments, useDocument } from "../helpers/config-docs.ts";
 import { useUploaded } from "../../src/ui/icons.ts";
 import type { Client, Guild, GuildBasedChannel, GuildTextBasedChannel, WebhookClient } from "discord.js";
 import type { Player } from "../../src/player/player.ts";
@@ -519,15 +520,32 @@ test("하이라이트 버튼: 봇 전체에서 SponsorBlock을 껐으면 두지 
   assert.deepEqual(await withConfig({ sponsorblock: { enabled: false } }, ids), ["previous", "pause", "skip", "stop", "volume", "shuffle", "loop", "queue", "autoplay"]);
 });
 
+test("자동재생 버튼: 운영자가 자동재생을 껐거나 장르가 없으면 재생 중 패널에도 끝난 패널에도 두지 않는다", async () => {
+  const { panels, guild, text } = setup({});
+  const ids = async () => (await panels.controlRows(KO, makePlayer(guild, text(BOT), {}), true, { keepAutoplay: true })).flatMap((row) => row.toJSON().components.flatMap((b) => ("custom_id" in b ? [b.custom_id.split(":")[1]] : [])));
+  assert.ok((await ids()).includes("autoplay"));
+  try {
+    for (const off of [
+      { enabled: false, genres: { 팝: { sources: [{ type: "keyword", keywords: ["a"] }] } } },
+      { enabled: true, genres: {} },
+    ]) {
+      useDocument("genres", off);
+      assert.ok(!(await ids()).includes("autoplay"), JSON.stringify(off));
+    }
+  } finally {
+    useDefaultDocuments();
+  }
+});
+
 test("서버 언어를 바꾸면: 끝난 패널은 그 자리에서 새 언어로 고치고, 재생 중이면 지금 곡 패널을 다시 그린다. 고른 서버만", async () => {
   const guildSettings = await import("../../src/store/guild-settings.ts");
   useTestLanguage(true);
   try {
     const { panels, calls, players, guild, text } = setup({ record: { channelId: BOT, messageId: "900" } });
     guildSettings.setLanguage("g1", "qps-ploc");
-    await panels.redrawLanguage(["other"]);
+    await panels.redraw(["other"]);
     assert.equal(calls.edited.length, 0, "다른 서버");
-    await panels.redrawLanguage(["g1"]);
+    await panels.redraw(["g1"]);
     assert.equal(calls.edited.length, 1);
     assert.doesNotMatch(textOf(calls.edited[0].payload), /[가-힣]/, "새 언어로 그 자리에서 고친다");
 
@@ -535,7 +553,7 @@ test("서버 언어를 바꾸면: 끝난 패널은 그 자리에서 새 언어�
     panels.updatePlaying = async (player) => void playing.push(player);
     const player = makePlayer(guild, text(BOT), { nowPlayingMessage: { id: "901" } });
     players.set("g1", player);
-    await panels.redrawLanguage();
+    await panels.redraw();
     assert.deepEqual(playing, [player], "재생 중이면 지금 곡 패널을 다시 그린다");
     assert.equal(calls.edited.length, 1);
   } finally {

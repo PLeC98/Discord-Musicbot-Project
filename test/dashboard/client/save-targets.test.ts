@@ -24,13 +24,13 @@ function editor(tab: string, log: string[], { dirty = true, ok = true } = {}) {
   });
 }
 
-const ORDER = ["settings", "youtube", "presence", "autoplay", "ai"];
+const ORDER = ["settings", "playback", "presence", "autoplay", "ai"];
 
 test("고친 편집기만 탭 순서로 저장한다(올린 순서와 무관). 다시 시작이면 그렇게 알린다", async () => {
   const log: string[] = [];
-  const off = [editor("ai", log), editor("settings", log), editor("presence", log, { dirty: false }), editor("youtube", log)];
+  const off = [editor("ai", log), editor("settings", log), editor("presence", log, { dirty: false }), editor("playback", log)];
   assert.equal(await saveAll(ORDER, true), null);
-  assert.deepEqual(log, ["save settings restarting", "save youtube restarting", "save ai restarting"]);
+  assert.deepEqual(log, ["save settings restarting", "save playback restarting", "save ai restarting"]);
   for (const one of off) one();
 });
 
@@ -45,9 +45,9 @@ test("하나가 실패하면 거기서 멈추고 그 편집기를 반환한다",
 
 test("되돌리기는 고친 편집기 모두. 내리면 목록에서 빠진다", () => {
   const log: string[] = [];
-  const off = [editor("settings", log), editor("ai", log, { dirty: false }), editor("youtube", log)];
+  const off = [editor("settings", log), editor("ai", log, { dirty: false }), editor("playback", log)];
   revertAll();
-  assert.deepEqual(log.sort(), ["revert settings", "revert youtube"]);
+  assert.deepEqual(log.sort(), ["revert playback", "revert settings"]);
   for (const one of off) one();
   assert.equal(saveTargets.size, 0);
 });
@@ -57,7 +57,7 @@ test("저장이 실패하면 그 편집기의 탭으로. 문제가 지금 탭에
   assert.equal(tabAfterFailure(target("autoplay"), "settings"), "autoplay");
   assert.equal(tabAfterFailure(target("autoplay"), "autoplay"), null, "지금 탭이면 setTab을 호출하지 않는다(상세가 닫힌다)");
   // 여러 탭에 걸친 편집기(운영 설정값)는 문제가 든 탭으로 옮긴다
-  assert.equal(tabAfterFailure(target("settings", ["youtube", "age"]), "settings"), "youtube");
-  assert.equal(tabAfterFailure(target("settings", ["settings", "youtube"]), "youtube"), null);
-  assert.equal(tabAfterFailure(target("settings", []), "youtube"), null, "항목을 모르는 실패(충돌, 연결)는 옮기지 않는다");
+  assert.equal(tabAfterFailure(target("settings", ["playback", "age"]), "settings"), "playback");
+  assert.equal(tabAfterFailure(target("settings", ["settings", "playback"]), "playback"), null);
+  assert.equal(tabAfterFailure(target("settings", []), "playback"), null, "항목을 모르는 실패(충돌, 연결)는 옮기지 않는다");
 });

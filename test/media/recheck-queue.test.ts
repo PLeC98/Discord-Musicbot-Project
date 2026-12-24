@@ -48,7 +48,7 @@ beforeEach(() => {
 function cached(audioKey: string, downloadedAt: number, version: string) {
   const file = audioCache.getFilePath(audioKey);
   fs.writeFileSync(file, "opus");
-  cacheDb.get().prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, audio_version, version_checked_at, downloaded_at, created_at) VALUES (?, 'cached', ?, 4, ?, ?, ?, ?)").run(audioKey, file, version, downloadedAt, downloadedAt, downloadedAt);
+  cacheDb.get().prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, audio_version, version_checked_at, downloaded_at, created_at) VALUES (?, 'cached', 4, ?, ?, ?, ?)").run(audioKey, version, downloadedAt, downloadedAt, downloadedAt);
   return file;
 }
 

@@ -87,6 +87,15 @@ test("서버 밖(DM)에서는 서버 명령을 호출하지 않고 그렇다고 
   assert.deepEqual(sent, [["reply", noticeReply(errors.notice("guild-only"))]]);
 });
 
+test("봇이 없는 서버에서는 서버 명령을 호출하지 않고 봇이 없다고 알린다", async () => {
+  const seen: string[] = [];
+  const { it, sent, bot } = interaction({ commands: { play: { execute: async () => seen.push("ran") } } });
+  Object.assign(it, { inCachedGuild: () => false });
+  await interactionCreate.execute(bot, it);
+  assert.deepEqual(seen, []);
+  assert.deepEqual(sent, [["reply", noticeReply(errors.notice("bot-not-in-server"))]]);
+});
+
 test("서버 관리 계층의 명령은 서버 관리 권한을 다시 본다(연동 탭이 다른 역할에 열어 줘도). 다른 계층은 보지 않는다", async () => {
   const seen: string[] = [];
   const commands = {

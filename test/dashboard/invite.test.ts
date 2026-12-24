@@ -24,7 +24,7 @@ import { personalApp, teamApp } from "../helpers/app-owners.ts";
 import type { DiscordHttp } from "../../src/dashboard/discord-api.ts";
 import type { InviteList } from "../../src/dashboard/contract/invite.ts";
 import * as secrets from "../../src/store/secrets.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 import { useAppId } from "../../src/infra/app-id.ts";
 useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID
 

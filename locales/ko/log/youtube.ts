@@ -9,7 +9,6 @@ const youtube = {
   refreshedCookiesSaveFailed: ({ error }: { error: string }) => `yt-dlp가 갱신한 쿠키 다시 저장 실패: ${error}`,
   leftoverCookieFilesListFailed: ({ error }: { error: string }) => `잔류 쿠키 파일 조회 실패: ${error}`,
   leftoverCookieFilesRemoved: ({ count }: { count: number }) => `이전 실행에서 남은 쿠키 파일 ${count}개 삭제`,
-  cookiesFileIgnored: () => `config/cookies.txt는 이제 읽지 않음. 운영자 패널의 연령 제한 탭에서 쿠키를 다시 입력하고 이 파일은 삭제하세요`,
   ageContentOff: ({ what }: { what: string }) => `연령 제한 콘텐츠가 꺼져 있음 (${what})`,
   ageChannelOnly: ({ what }: { what: string }) => `음성 채널이 연령 제한 채널이 아님(${what})`,
   ageMarkReadFailed: ({ videoId, error }: { videoId: string; error: string }) => `연령 제한 기록 읽기 실패(제한 없는 영상으로 봄) (${videoId}): ${error}`,
@@ -29,6 +28,7 @@ const youtube = {
   textSearchHttpFailed: ({ status }: { status: number }) => `유튜브 검색 요청 실패: HTTP ${status}`,
   ageRestrictedNoCookies: ({ videoId }: { videoId: string }) => `연령 제한 영상인데 쿠키가 없음 (${videoId})`,
   staleMediaReextract: ({ target }: { target: string }) => `미디어 주소가 거절돼 다시 추출(${target})`,
+  mediaBlockedRetry: ({ client, tries, max }: { client: string; tries: number; max: number }) => `${client}: 미디어 주소가 막혀(HTTP 403) 새로 받음(시도 ${tries}/${max})`,
   ageMarkFailed: ({ videoId, error }: { videoId: string; error: string }) => `연령 제한 기록 실패(${videoId}): ${error}`,
   ageRestrictedRetryCookies: ({ videoId }: { videoId: string }) => `연령 제한 감지 (${videoId})(쿠키로 재시도)`,
   clientsExhaustedDefault: () => `지정한 클라이언트를 모두 시도함(yt-dlp 기본값으로 마지막 시도)`,
@@ -52,6 +52,7 @@ const youtube = {
   faultPotRequired: () => `POToken 필요`,
   faultImagesOnly: () => `재생 가능한 포맷 없음`,
   faultFormatUnavailable: () => `요청한 포맷 없음`,
+  faultHttp: ({ status }: { status: string }) => `HTTP ${status} 응답`,
   faultFormatFailed: () => `포맷 획득 실패`,
   searchResultsUnread: ({ count, types }: { count: number; types: string }) => `결과 ${count}개를 읽지 못함(${types})`,
   defaultClient: () => `기본 클라이언트`,
@@ -59,15 +60,15 @@ const youtube = {
 
   /** clients: 설정한 클라이언트(쉼표로 이음) */
   authMode: ({ clients, pot, cookieSource }: { clients: string | null; pot: string; cookieSource: string }) => `재생 인증: 클라이언트=${clients ?? "yt-dlp 기본값"} | POToken=${pot} | 쿠키=${cookieSource}`,
-  clientsNeedPot: ({ clients }: { clients: string }) => `${clients}${josa(clients, "은")} POToken이 있어야 제대로 동작함. 유튜브 탭의 "POToken 서버 사용"을 켜거나 "유튜브 클라이언트 순서"에서 빼세요`,
+  clientsNeedPot: ({ clients }: { clients: string }) => `${clients}${josa(clients, "은")} POToken이 있어야 제대로 동작함. 재생 탭의 "POToken 서버 사용"을 켜거나 "유튜브 클라이언트 순서"에서 빼세요`,
   clientsUnknown: ({ clients }: { clients: string }) => `${clients}${josa(clients, "은")} 확인된 클라이언트 목록에 없음(yt-dlp가 받아들이면 그대로 동작하고, 아니면 아래에 경고가 나옴)`,
   clientRetest: ({ client, minutes }: { client: string; minutes: number }) => `${client}${josa(client, "을")} 다시 테스트(제외한 지 ${minutes}분)`,
   /** until: 건너뛰는 기간, total, failed: 최근 시도 수와 실패 수 */
-  clientExcluded: ({ client, until, total, failed }: { client: string; until: string; total: number; failed: number }) => `${client}${josa(client, "을")} ${until} 건너뜀(최근 ${total}회 중 ${failed}회 실패). 계속 되풀이되면 유튜브 탭의 "유튜브 클라이언트 순서"에서 빼는 것을 검토하세요`,
+  clientExcluded: ({ client, until, total, failed }: { client: string; until: string; total: number; failed: number }) => `${client}${josa(client, "을")} ${until} 건너뜀(최근 ${total}회 중 ${failed}회 실패). 계속 되풀이되면 재생 탭의 "유튜브 클라이언트 순서"에서 빼는 것을 검토하세요`,
   clientSkippedNoCookies: ({ client, next }: { client: string; next: string | null }) => `${client}${josa(client, "은")} 쿠키를 받지 않아 yt-dlp가 건너뜀${next ? `. ${next}${josa(next, "으로")} 전환` : ""}`,
   clientFailed: ({ client, reason, next }: { client: string; reason: string; next: string | null }) => `${client} 실패 (${reason})${next ? `. ${next}${josa(next, "으로")} 전환` : ""}`,
   noAudioOnlyFormat: ({ formatId }: { formatId: string | null }) => `오디오 전용 포맷이 없음(선택한 포맷 ${formatId ?? "모름"})`,
-  clientUnsupported: ({ client }: { client: string }) => `${client}${josa(client, "은")} 이 yt-dlp가 모르는 클라이언트임(건너뛰고 yt-dlp 기본값으로 재생). 유튜브 탭의 "유튜브 클라이언트 순서"에서 고치세요`,
+  clientUnsupported: ({ client }: { client: string }) => `${client}${josa(client, "은")} 이 yt-dlp가 모르는 클라이언트임(건너뛰고 yt-dlp 기본값으로 재생). 재생 탭의 "유튜브 클라이언트 순서"에서 고치세요`,
   streamNoUrl: ({ type }: { type: string | null }) => `유튜브 재생용 스트림: yt-dlp 응답에 스트림 URL이 없음 | _type=${type ?? "없음"}`,
   /** lines: 앞의 줄들, more: 접은 줄 수 */
   briefMoreLines: ({ lines, more }: { lines: string; more: number }) => `${lines}\n(외 ${more}줄)`,

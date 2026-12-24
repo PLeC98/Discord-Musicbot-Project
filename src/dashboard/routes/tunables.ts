@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 운영 설정값(운영자 패널의 일반, 유튜브, 디스플레이 탭). /api/admin/tunables
+// 운영 설정값(운영자 패널의 일반, 재생, 디스플레이 탭). /api/admin/tunables
 // 값은 settings.db의 문서에 두고 저장하면 바로 설정 객체에 올린다(다시 시작해야 적용되는 값은 pending으로 알린다. store/tunables)
 
 import type { RuleProblem } from "../../rules/rule-problem.ts";

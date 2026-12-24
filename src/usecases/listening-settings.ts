@@ -12,6 +12,7 @@ import * as listeningGuilds from "../store/listening-guilds.ts";
 import * as snapshots from "../store/snapshots.ts";
 import * as listeningPersonal from "../store/listening-personal.ts";
 import { expireOld } from "./listening-retention.ts";
+import { expireOffers } from "./listening-offer.ts";
 import * as userSettings from "../store/user-settings.ts";
 import type { UserListening } from "../store/user-settings.ts";
 import { isIncognitoMinutes, recordsNow, type PersonalState } from "../rules/listening.ts";
@@ -84,8 +85,9 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
   try {
     before = userSettings.listeningOf(userId);
     next = nextPersonal(before, action, at, action === "on" ? accountErasures.erasedAtNow(userId) : null);
-    changed = next !== null && userSettings.setListening(userId, next).length > 0;
-    if (action === "on" && agreed) userSettings.update(userId, { listeningAgreedAt: at });
+    // 켜면 안내 기록은 쓸 일이 없어 지운다
+    const extra = action === "on" ? { listeningOffer: null, ...(agreed ? { listeningAgreedAt: at } : {}) } : {};
+    changed = next !== null && userSettings.update(userId, { listening: next, ...extra }).includes("listening");
   } catch (error) {
     log.error(L.player.personalListeningSaveFailed({ userId, error: messageOf(error) }));
     return { ok: false, code: "settings-save-failed" };
@@ -247,6 +249,7 @@ function upkeep(isMember: (guildId: string) => boolean, at = Date.now()) {
   void purge();
   // 보관 기간이 지난 원본을 지운다
   void expireOld(at);
+  expireOffers(at);
 }
 
 let upkeepTimer: NodeJS.Timeout | null = null;

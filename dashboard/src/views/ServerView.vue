@@ -269,7 +269,8 @@
         </template>
         <template #actions>
           <span v-if="queueLength && player.queue.length" class="hidden @xl/win:inline text-xs text-on-surface-variant nums mr-1">{{ queueLength }}</span>
-          <div class="relative">
+          <!-- 운영자가 자동재생을 껐거나 장르가 없으면 표시하지 않는다 -->
+          <div v-if="player.autoplayReady" class="relative">
             <BaseButton type="button" size="sm" :variant="autoplayGenre ? 'warning' : 'ghost'" :disabled="!player.canControl || isBusy('autoplay')" v-tooltip="autoplayGenre ? T.autoplayOff : T.autoplayOn" @click="autoplayGenre ? setAutoplay(null) : toggleGenreMenu($event)">
               <Icon name="auto_awesome" :size="18" :fill="Boolean(autoplayGenre)" />
               <span>{{ T.autoplay }}</span>
@@ -435,7 +436,7 @@ const loadError = ref(""); // 처음 읽기가 실패했다. 기본 상태("곡 
 const loadGone = ref(false);
 const GONE = ["guild-not-found", "no-guild-access"];
 // 처음 읽기 전의 모양. 봇이 없는 서버와 같다
-const player = ref<PlayerSeen>({ boot: 0, seq: 0, playing: false, paused: false, userPaused: false, heldBy: null, queue: [], queueTotal: 0, currentTrack: null, volume: 100, loop: "off", hasLive: false, botInVoice: false, userInVoice: false, sameVoice: false, hasPlayer: false, canControl: false, canAdd: false, hasSettings: false, userId: "", hasPrevious: false });
+const player = ref<PlayerSeen>({ boot: 0, seq: 0, playing: false, paused: false, userPaused: false, heldBy: null, queue: [], queueTotal: 0, currentTrack: null, volume: 100, loop: "off", hasLive: false, botInVoice: false, userInVoice: false, sameVoice: false, hasPlayer: false, canControl: false, canAdd: false, hasSettings: false, autoplayReady: true, userId: "", hasPrevious: false });
 
 // 대기열은 앞에서부터 한 페이지씩 받는다. 서버 응답도 지금 펼쳐 둔 만큼(loadedCount)만 담는다.
 const loadedCount = ref(QUEUE_PAGE);

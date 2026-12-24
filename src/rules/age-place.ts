@@ -7,5 +7,8 @@
 const AGE_PLACES = ["channel", "all"] as const;
 type AgePlace = (typeof AGE_PLACES)[number];
 
+/** 연령 제한 콘텐츠를 켰는가(운영자 단위). changedAt: 마지막으로 켜거나 끈 때(ms). 정한 적이 없으면 null */
+type AgeContent = { enabled: boolean; changedAt: number | null };
+
 export { AGE_PLACES };
-export type { AgePlace };
+export type { AgePlace, AgeContent };

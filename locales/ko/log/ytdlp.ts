@@ -55,7 +55,7 @@ const ytdlp = {
   binaryReady: ({ version, channel, pin, mode, firstInstall }: { version: string | null; channel: string; pin: string | null; mode: string; firstInstall: boolean }) => `yt-dlp ${version ?? "없음"} | 채널=${channel}${pin ? ` | 고정=${pin}` : ""} | 업데이트=${mode}${firstInstall ? " | 처음 설치" : ""}`,
   updateAvailable: ({ from, to, channel }: { from: string | null; to: string; channel: string }) => `yt-dlp 업데이트 있음: ${from ?? "없음"} → ${to} (${channel}, 업데이트: 운영자 패널 업데이트 탭의 yt-dlp 카드)`,
   channelChangeWhilePinned: ({ pin }: { pin: string }) => `버전을 고정한 동안(${pin})에는 채널만 바꾸지 않습니다. --unpin이나 --pin <태그>를 함께 넣으세요`,
-  settingsUnreadNoDownload: () => `설정 DB(database/settings.db)에서 채널과 버전 고정을 읽지 못해 다운로드하지 않습니다`,
+  settingsUnreadNoDownload: () => `설정 DB(userdata/database/settings.db)에서 채널과 버전 고정을 읽지 못해 다운로드하지 않습니다`,
   settingsUnread: ({ error }: { error: string }) => `설정 DB에서 yt-dlp 설정을 읽지 못했습니다: ${error}`,
   botUsesNextRun: () => `실행 중인 봇은 다음 yt-dlp 실행부터 바뀐 버전을 씁니다`,
   channelChanged: ({ from, to }: { from: string; to: string }) => `터미널에서 yt-dlp 채널 변경: ${from} → ${to}`,

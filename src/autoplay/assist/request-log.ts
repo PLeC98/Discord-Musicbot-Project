@@ -27,6 +27,8 @@ type Call = {
   source: AiLogSource;
   provider: string;
   model: string;
+  /** 직접 입력한 가격. 있으면 가격표 대신 쓴다 */
+  ownPrice?: prices.Price | null;
   attempt?: number;
   genre?: string;
   candidates?: number;
@@ -73,14 +75,18 @@ function tokensFrom(call: Call, text: string): AiTokens | null {
   }
 }
 
+/** 요청의 비용(달러). 모델 목록은 추론을 돌리지 않아 비용이 들지 않는다 */
+function costFor(call: Call, tokens: AiTokens | null): number | null {
+  if (call.source === "models") return 0;
+  return prices.costOf(call.ownPrice ?? prices.priceOf(call.provider, call.model), tokens);
+}
+
 type Outcome = { status: number | null; ok: boolean; aborted: boolean; tookMs: number; firstMs: number | null; text: string; error?: RuleProblem };
 
 function write(call: Call, url: string, init: RequestInit, got: Outcome) {
   if (!config.aiLog.enabled || !requests.isOpen()) return;
   try {
     const tokens = got.ok ? tokensFrom(call, got.text) : null;
-    // 모델 목록은 추론을 돌리지 않아 비용이 들지 않는다
-    const costUsd = call.source === "models" ? 0 : prices.costOf(prices.priceOf(call.provider, call.model), tokens);
     const guildId = call.source === "autoplay" ? currentGuild() : null;
     requests.record(
       {
@@ -101,7 +107,7 @@ function write(call: Call, url: string, init: RequestInit, got: Outcome) {
         ...(call.genre ? { genre: call.genre } : {}),
         ...(call.candidates ? { candidates: call.candidates } : {}),
         tokens,
-        costUsd,
+        costUsd: costFor(call, tokens),
         ...(got.error ? { error: maskProblem(got.error) } : {}),
         requestHeaders: JSON.stringify(safeHeaders(init.headers as Record<string, string> | undefined)),
         requestBody: mask(typeof init.body === "string" ? init.body : ""),

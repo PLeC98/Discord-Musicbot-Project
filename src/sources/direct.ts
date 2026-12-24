@@ -113,8 +113,9 @@ type DirectOpen = { kind: "file"; body: AudioStream; radio: boolean; length: num
 /**
  * 재생, 다운로드용으로 파일의 처음부터 연다(위치 이동은 ffmpeg의 -ss에 기댄다).
  * 음원이 아니면(웹 페이지, DRM 등) unsupported-link, 열지 못하면 direct-unavailable. net은 테스트가 가짜를 넘기는 곳
+ * reopening: 끊긴 라이브를 되풀이해 여는 중이다. 실패는 호출한 쪽이 로그로 남긴다
  */
-async function open(url: string, net: StreamNet = { getStream: SafeUrl.getStream }, opts: { bodyIdleMs?: number; onTitle?: (title: StreamTitle) => void } = {}): Promise<DirectOpen> {
+async function open(url: string, net: StreamNet = { getStream: SafeUrl.getStream }, { reopening = false, ...opts }: { bodyIdleMs?: number; reopening?: boolean; onTitle?: (title: StreamTitle) => void } = {}): Promise<DirectOpen> {
   let opened: Opened;
   try {
     if (inputKind(url) !== "direct") throw logTextError(L.link.notDirectLink());
@@ -123,7 +124,9 @@ async function open(url: string, net: StreamNet = { getStream: SafeUrl.getStream
   } catch (error) {
     if (refusedByResponse(error)) throw error;
     // SSRF 오라클 방지: 차단 사유는 로그로만, 사용자에겐 일반화된 오류만 (cause는 스택용. 사용자 노출 없음)
-    log.error(L.link.directStreamFailed({ error: messageOf(error) }));
+    const line = L.link.directStreamFailed({ error: messageOf(error) });
+    if (reopening) log.debug(line);
+    else log.error(line);
     throw codedError("direct-unavailable", L.link.directUnplayable(), { cause: error });
   }
   if (opened.kind !== "file") throw notAudio(opened.kind);

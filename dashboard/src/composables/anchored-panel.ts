@@ -11,6 +11,7 @@
 //   아래가 패널 내용을 다 담지 못하고 위가 더 넓으면 위로 뒤집는다. 아래 재생바가 가리는 만큼은 빼고 본다.
 //   스크롤과 창 크기 변화를 따라간다. 내부 스크롤 영역도 잡으려면 캡처로 들어야 한다.
 //   입력란 자체가 커지면(칩이 늘면) 다시 잰다.
+// 휴대폰 키보드가 올라오면 키보드 위에 남은 화면 안에서 위치를 다시 잡는다. 입력란이 키보드에 가렸으면 패널은 키보드 바로 위에 붙는다.
 //
 // 열려 있는 동안 Esc, 기기의 뒤로 가기는 이 패널부터 닫는다(close-layer).
 import { computed, ref, nextTick, watch, onBeforeUnmount, type Ref, type CSSProperties } from "vue";
@@ -24,6 +25,12 @@ export function coveredBottom(el: HTMLElement) {
   const n = parseFloat(raw);
   if (!n) return 0;
   return raw.endsWith("rem") ? n * parseFloat(getComputedStyle(document.documentElement).fontSize) : n;
+}
+
+/** 화면에서 실제로 보이는 위아래 끝(px). 휴대폰 키보드가 올라오면 window.innerHeight는 그대로이고 visualViewport만 줄어든다 */
+function visibleSpan() {
+  const view = window.visualViewport;
+  return view ? { ceiling: view.offsetTop, bottom: view.offsetTop + view.height } : { ceiling: 0, bottom: window.innerHeight };
 }
 
 /** 폭을 정한 패널이 화면 가장자리에서 떨어질 거리(px) */
@@ -81,9 +88,12 @@ export function useAnchoredPanel({ root, anchor, panel, open, maxHeight = 256, g
     const el = anchor.value;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const floor = window.innerHeight - coveredBottom(el);
+    const { ceiling, bottom } = visibleSpan();
+    const floor = Math.min(window.innerHeight - coveredBottom(el), bottom);
     const below = floor - rect.bottom - gap;
-    const above = rect.top - gap;
+    // 위로 뒤집은 패널의 아래 끝
+    const foot = Math.min(rect.top - gap, floor);
+    const above = foot - ceiling;
     // 아래가 내용을 다 담지 못하고 위가 더 넓을 때만 뒤집는다. 기준이 내용 높이 하나라 스크롤하며 그 선을 넘을 때 한 번만 바뀐다
     const flip = below < need && above > below;
 
@@ -97,7 +107,7 @@ export function useAnchoredPanel({ root, anchor, panel, open, maxHeight = 256, g
       zIndex: layerAbove(el),
       // 여는 넘김(menu)이 입력란 쪽 끝에서 커진다
       transformOrigin: flip ? "bottom" : "top",
-      ...(flip ? { bottom: `${window.innerHeight - rect.top + gap}px` } : { top: `${rect.bottom + gap}px` }),
+      ...(flip ? { bottom: `${window.innerHeight - foot}px` } : { top: `${rect.bottom + gap}px` }),
     };
   }
 
@@ -113,10 +123,14 @@ export function useAnchoredPanel({ root, anchor, panel, open, maxHeight = 256, g
       document.addEventListener("click", onDocClick, true);
       document.addEventListener("scroll", place, true);
       window.addEventListener("resize", place);
+      window.visualViewport?.addEventListener("resize", place);
+      window.visualViewport?.addEventListener("scroll", place);
     } else {
       document.removeEventListener("click", onDocClick, true);
       document.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("scroll", place);
     }
   }
 

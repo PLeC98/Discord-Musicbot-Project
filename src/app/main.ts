@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 봇 조립. src/index.ts가 설정 검사를 마친 뒤 main()을 호출한다.
-// 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → DB, 설정 → 앱 설정 → 슬래시 명령 배포 → POToken 서버 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
+// 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → 토큰 확인(없으면 첫 설정) → DB, 설정 → 슬래시 명령 배포 → POToken 서버 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
 
 import { Client, Events, GatewayCloseCodes, RESTEvents, type ClientEvents, type GatewayIntentBits, type VoiceState } from "discord.js";
 import logSink from "../infra/log/sink.ts";
@@ -24,8 +24,8 @@ import * as documents from "../config/documents.ts";
 import { fetchIfMissing } from "../config/ai-model-info.ts";
 import { onTunablesChanged } from "../config/tunables-changed.ts";
 import { applyLogLevels } from "./log-levels.ts";
+import { openLogFiles, type LogFiles } from "./log-files.ts";
 import fs from "fs";
-import * as aiKeys from "../store/ai-keys.ts";
 import * as cookieJar from "../store/cookie-jar.ts";
 import { logResolved as logResolvedFfmpeg, ffmpegPath, capabilities as ffmpegCapabilities, settleRejected as settleRejectedFfmpeg } from "../media/ffmpeg/path.ts";
 import { measureQueue } from "../media/loudness-measure.ts";
@@ -53,7 +53,7 @@ import { cpuLimit as ytdlpCpuLimit } from "../sources/ytdlp-spawn.ts";
 import { warnOffTarget } from "../sources/bgutil/version.ts";
 import { bgutilAutoInstall } from "../sources/bgutil/auto-install.ts";
 import { onJobIdle } from "../infra/script-job.ts";
-import { genres } from "../config/genres.ts";
+import { autoplayReady, genres } from "../config/genres.ts";
 import * as statusConfig from "../config/status.ts";
 import * as commandLoader from "./command-loader.ts";
 import type { SlashCommand } from "./command-loader.ts";
@@ -71,11 +71,9 @@ import path from "path";
 import { ALLOWED_MENTIONS } from "../ui/mentions.ts";
 import { NowPlayingPanel } from "../ui/now-playing-panel.ts";
 import { BotPresence } from "../ui/bot-presence.ts";
-import { createFileDestination } from "../infra/log/file.ts";
-import { startAudit } from "../infra/log/audit.ts";
 import { startAccountErasures } from "../usecases/account-erase.ts";
 import { startDashboard } from "../dashboard/index.ts";
-import { prepareStartup } from "./startup-prepare.ts";
+import { startupPreparation } from "./startup-prepare.ts";
 import { watchGateway } from "../dashboard/status/gateway.ts";
 import { createPlayerStream } from "../dashboard/player-stream.ts";
 import { restartNotices } from "../dashboard/discord-notice.ts";
@@ -90,7 +88,11 @@ import { botLanguage, languagesNow, publicText } from "../ui/language.ts";
 import { sendNotice } from "../ui/player-notices.ts";
 import { codeOf, messageOf } from "../rules/error-kind.ts";
 import { choosePrivilegedIntents, onRefusedWhileRunning, refusedAtLogin } from "./privileged-intents.ts";
-import { loadApp, readApp } from "./app-info.ts";
+import { readApp } from "./app-info.ts";
+import { applyChoices, connect } from "./setup/index.ts";
+import { SILENT, type SetupReport } from "./setup/report.ts";
+import type { AppFlags } from "../infra/gateway-intents.ts";
+import type { ExitCode } from "./exit-codes.ts";
 import { EXIT, LAUNCHER_ENV, failedStartCode } from "./exit-codes.ts";
 import { loginWithRetry } from "./login.ts";
 import { runRecord } from "./run-record.ts";
@@ -109,7 +111,6 @@ import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "core" });
 
 type PotServer = ReturnType<typeof createPotServer>;
-type LogFile = ReturnType<typeof createFileDestination>;
 type Shutdown = ReturnType<typeof installShutdown>;
 // 레지스트리가 적는 자식 프로세스 기록(실행마다 파일 하나). 다음 기동이 남은 것을 정리한다
 const CHILDREN_DIR = path.join(PROJECT.database, "child-processes");
@@ -138,34 +139,56 @@ function main() {
   const potServer = createPotServer();
   // 종료 핸들러는 POToken 서버를 기다리는 동안에도 받는다. 기다리다 끈 것이 기록 없이 끊김으로 세어지지 않게
   const shutdown = installShutdown({ potServer, logFile });
-  // 설정(운영 설정값, 키)은 DB에 있다. POToken 서버, 명령 배포, 대시보드가 설정을 읽기 전에 연다(깨진 DB는 터미널에서 복원할지 묻는다)
-  void openSettings({ potServer, logFile, shutdown }).then((opened) => {
-    if (opened) launch({ potServer, logFile, shutdown, skipRestore: previous.skipRestore });
-  });
+  void start({ potServer, logFile, shutdown, report: SILENT }, previous.skipRestore);
 }
 
-// 앱 설정을 읽고 명령을 배포하고 봇을 켠다(DB를 연 뒤)
-function launch({ potServer, logFile, shutdown, skipRestore }: { potServer: PotServer; logFile: LogFile | null; shutdown: Shutdown; skipRestore: boolean }) {
-  // 앱 설정을 먼저 읽어 앱 ID를 넣는다. 명령 배포, 초대 링크, 대시보드 로그인과 쿠키 이름이 쓴다(.env에 두지 않는다)
-  loadApp(() => readApp(config.discord.token))
-    .then((app) => {
-      // 같은 응답으로 봇 운영자와 초대 권한을 정한다(대시보드가 첫 요청을 받기 전). 그 뒤 다시 조회한다
-      startAppOwners(app, () => readApp(config.discord.token));
-      deploySlashCommands();
-      void potServer.start();
-      // 기동 준비(업데이트 뒤의 화면 빌드, ffmpeg 맞추기)는 POToken 서버를 기다리는 동안 병렬로 실행하고, 대시보드를 열고 ffmpeg 경로를 정하기 전에 끝낸다
-      return (
-        Promise.all([potServer.waitReady(), prepareStartup()])
-          // 개발자 포털에서 켜진 특권 인텐트만 요청한다(꺼진 것에 기대는 기능만 끈다)
-          .then(() => startBot({ potServer, logFile, shutdown, skipRestore, intents: choosePrivilegedIntents(app) }))
-      );
-    })
-    .catch((error: unknown) => {
-      // 클라이언트를 만들기 전에 멈췄다. 실행한 것을 내리고 나간다
-      const stopped = error instanceof StartupStopped;
-      if (!stopped) log.error(L.core.startupFailed(), error);
-      stopFailedStart(null, { potServer, logFile }, failedStartCode(error, stopped));
-    });
+/** 기동하는 동안 함께 다니는 것. report: 첫 설정 화면에 켜지는 과정을 알릴 곳(첫 설정을 하지 않았으면 아무것도 하지 않는다) */
+type Boot = { potServer: PotServer; logFile: LogFiles; shutdown: Shutdown; report: SetupReport };
+
+/** 기동을 멈춘다. 첫 설정 화면이 열려 있으면 로그에 남긴 마지막 오류를 보여 준 뒤에 나간다 */
+async function giveUp({ potServer, logFile, report }: Boot, client: Client | null, code: ExitCode) {
+  await report.failed(
+    logSink
+      .recentProblems()
+      .filter((one) => one.level === "error")
+      .at(-1)?.text ?? "",
+  );
+  stopFailedStart(client, { potServer, logFile }, code);
+}
+
+// 토큰을 확인하고(없거나 거절됐으면 첫 설정) DB를 열고 봇을 켠다
+async function start(boot: Boot, skipRestore: boolean) {
+  const prepare = startupPreparation();
+  let ready = boot;
+  try {
+    // 토큰의 앱 설정에서 앱 ID를 넣는다. 명령 배포, 초대 링크, 대시보드 로그인과 쿠키 이름에 쓴다
+    const connected = await connect(() => prepare.screen().then(() => fs.existsSync(path.join(PROJECT.dashboardDist, "setup.html"))));
+    if (connected === "interrupt") return boot.shutdown.interrupt("SIGINT");
+    if (connected === "stop") return void giveUp(boot, null, EXIT.badSetup);
+    ready = { ...boot, report: connected.report };
+    // 설정(운영 설정값, 키)은 DB에 있다. POToken 서버, 명령 배포, 대시보드가 설정을 읽기 전에 연다(깨진 DB는 터미널에서 복원할지 묻는다)
+    if (!(await openSettings(ready))) return;
+    if (connected.settled) applyChoices(connected.settled);
+    await launch(ready, { app: connected.app, prepare, skipRestore });
+  } catch (error) {
+    // 클라이언트를 만들기 전에 멈췄다. 실행한 것을 내리고 나간다
+    const stopped = error instanceof StartupStopped;
+    if (!stopped) log.error(L.core.startupFailed(), error);
+    void giveUp(ready, null, failedStartCode(error, stopped));
+  }
+}
+
+// 명령을 배포하고 봇을 켠다(DB를 연 뒤)
+async function launch(boot: Boot, { app, prepare, skipRestore }: { app: AppFlags; prepare: ReturnType<typeof startupPreparation>; skipRestore: boolean }) {
+  // 토큰을 확인한 응답으로 봇 운영자와 초대 권한을 정한다(대시보드가 첫 요청을 받기 전). 그 뒤 다시 조회한다
+  startAppOwners(app, () => readApp(config.discord.token));
+  deploySlashCommands();
+  void boot.potServer.start();
+  boot.report.phase("tools");
+  // 기동 준비(업데이트 뒤의 화면 빌드, ffmpeg 맞추기)는 POToken 서버를 기다리는 동안 병렬로 실행하고, 대시보드를 열고 ffmpeg 경로를 정하기 전에 끝낸다
+  await Promise.all([boot.potServer.waitReady(), prepare.all()]);
+  // 개발자 포털에서 켜진 특권 인텐트만 요청한다(꺼진 인텐트에 의존하는 기능만 끈다)
+  startBot(boot, { skipRestore, intents: choosePrivilegedIntents(app) });
 }
 
 // 대시보드에서 예약한 스냅샷 복원이 있으면 열기 전에 교체한다(현재 파일은 backups에 남는다). 설정을 복원했으면 그 사본 이름
@@ -188,12 +211,13 @@ function applyStagedRestores(): string | null {
  * 내용이 틀린 것(설정값, 복호화하지 못하는 키)은 멈추지 않고 그 필드만 기본값이다. 고칠 대시보드가 떠야 한다.
  * 깨진 DB는 열기 전에 app/db-recovery가 처리한다. 열지 못하고 멈추면 false
  */
-async function openSettings({ potServer, logFile, shutdown }: { potServer: PotServer; logFile: LogFile | null; shutdown: Shutdown }): Promise<boolean> {
+async function openSettings(boot: Boot): Promise<boolean> {
+  const { logFile, shutdown } = boot;
   // 열기 전후의 실패: 무엇을 하면 되는지 알리고 멈춘다
   const failed = (error: unknown) => {
     log.error(L.core.startupAborted({ error: messageOf(error) }));
     if ((error as { dbFile?: string }).dbFile === "settings.db") log.error(L.core.settingsDbRestoreHowTo());
-    stopFailedStart(null, { potServer, logFile }, EXIT.badSetup);
+    void giveUp(boot, null, EXIT.badSetup);
     return false;
   };
   let restored: string | null;
@@ -215,7 +239,7 @@ async function openSettings({ potServer, logFile, shutdown }: { potServer: PotSe
     return false;
   }
   if (recovery === "stop") {
-    stopFailedStart(null, { potServer, logFile }, EXIT.badSetup);
+    void giveUp(boot, null, EXIT.badSetup);
     return false;
   }
   try {
@@ -225,49 +249,30 @@ async function openSettings({ potServer, logFile, shutdown }: { potServer: PotSe
   }
   snapshots.startDaily();
   tunables.load();
-  // 로그 레벨을 올린 운영 설정값으로 맞추고, 바뀔 때마다 다시 맞춘다
+  // 로그 레벨, 로그 파일, 감사 기록 보관을 올린 운영 설정값으로 맞추고, 바뀔 때마다 다시 맞춘다
   applyLogLevels();
   onTunablesChanged(applyLogLevels);
+  logFile.apply();
+  onTunablesChanged(logFile.apply);
   // 로그 스트림의 하트비트는 로그 계층이라 알림을 직접 듣지 않는다(설정 알림이 로그를 호출한다)
   onTunablesChanged(() => logSink.syncHeartbeat(config.dashboard.sse.heartbeatMs));
   // 장르, 상태 문구, AI 설정, 프롬프트. 설정 계층이 메모리에 들고, 저장할 때 settings.db에 쓴다
-  // 예전 기본값 그대로인 AI 줄 형식, 프롬프트는 지금 기본값(영어)으로 바꿔 둔다(config/ai-upgrade)
-  const upgraded = documents.attach(settingsDocs);
-  if (upgraded.length) log.info(L.core.aiDefaultsUpgraded({ lineFormat: upgraded.includes("ai"), prompt: upgraded.includes("ai-prompt") }));
+  documents.attach(settingsDocs);
   // 복원한 설정이 AI를 켜 두었는데 이 폴더에 받은 모델 정보가 없을 수 있다(스냅샷은 모델 정보를 담지 않는다)
   if (restored) fetchIfMissing();
-  warnLegacyConfigFiles();
   serviceKeys.load();
   staySeats.load();
-  aiKeys.warnLegacyFile();
   // 쿠키는 실행마다 파일로 복호화했다가 삭제한다. 비정상 종료로 남은 것을 치운다
   cookieJar.sweep();
-  cookieJar.warnLegacyFile();
   return true;
-}
-
-// 옛 설정 파일(config/*.yaml, ai-prompt.chatml)이 남아 있으면 알린다. 보며 옮길 수 있게 읽지도 삭제하지도 않는다
-function warnLegacyConfigFiles() {
-  const left = ["genres.yaml", "status.yaml", "ai.yaml", "ai-prompt.chatml"].filter((name) => fs.existsSync(path.join(PROJECT.config, name)));
-  if (left.length) log.warn(L.core.legacyConfigFilesLeft({ files: left.join(", ") }));
-  // 이전 백업 명령(pnpm run backup)이 남긴 ZIP에는 .env가 평문으로 들어 있다. 읽거나 지우지 않고 알리기만 한다(봇 전체 초기화 때는 지운다)
-  const fullBackups = path.join(PROJECT.database, "full-backups");
-  if (fs.existsSync(fullBackups) && fs.readdirSync(fullBackups).length) log.warn(L.core.legacyFullBackupsLeft({ dir: fullBackups }));
 }
 
 // 로그 레벨과 파일. 이보다 앞선 레코드(config 경고 등)는 sink가 모아뒀다가 파일에 재생한다.
 // 기본 레벨(info)로 이미 기록된 앞선 레코드는 어차피 warn 이상이라 잘려나갈 일이 없다.
+// 설정 DB를 열기 전이라 기본값으로 시작하고, 운영 설정값을 올린 뒤 다시 맞춘다(openSettings)
 function setUpLogging() {
-  // 설정 DB를 열기 전이라 기본 레벨이다. 운영 설정값을 올린 뒤 다시 넣는다(openSettings)
   applyLogLevels();
-
-  const logFile = config.logging.fileEnabled ? createFileDestination(config.logging) : null;
-  if (logFile) {
-    logSink.addDestination(logFile.write);
-    log.info({ tags: ["startup"] }, L.core.logFilePath({ file: logFile.path }));
-  }
-  // 운영자 감사 기록은 진단 로그와 따로, 파일 로그를 꺼도 남긴다(infra/log/audit)
-  startAudit({ dir: path.join(path.dirname(config.logging.file), "audit"), days: config.logging.auditDays });
+  const logFile = openLogFiles();
   // 치명적 오류로 죽을 때의 진단 보고서는 로그 파일과 같은 폴더에 남긴다
   const reportDir = path.dirname(config.logging.file);
   const reportFailure = enableFatalReport(reportDir);
@@ -287,7 +292,8 @@ function deploySlashCommands() {
     .catch((error: unknown) => log.error(L.core.commandDeployFailed({ error: messageOf(error) })));
 }
 
-function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potServer: PotServer; logFile: LogFile | null; shutdown: Shutdown; skipRestore: boolean; intents: GatewayIntentBits[] }) {
+function startBot(boot: Boot, { skipRestore, intents }: { skipRestore: boolean; intents: GatewayIntentBits[] }) {
+  const { shutdown, report } = boot;
   const client = new Client({
     // 특권 둘은 개발자 포털에서 켜진 것만 요청한다. GuildMembers는 부르는 곳이 없어 보여도 대시보드가 기댄다.
     // 권한 판정, 서버 목록이 멤버를 캐시에서 먼저 보는데, 역할, 별명 변경(GUILD_MEMBER_UPDATE)과 나간 멤버(GUILD_MEMBER_REMOVE)는 이 인텐트가 있어야 캐시에 온다
@@ -317,12 +323,14 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   client.on(Events.ShardDisconnect, (event) => {
     if (event.code === GatewayCloseCodes.DisallowedIntents) onRefusedWhileRunning(restart);
   });
+  report.phase("dashboard");
   const dashboard = startDashboard(bot, { stream, deployCommands: commandLoader.deployCommands, restart });
   bot.accounts = { endSessions: dashboard.endSessions };
   // 계정 삭제: 지난 실행에서 남은 단계를 잇고 한 시간마다 본다(스냅샷 차례 줄과 대시보드 세션 저장소가 준비된 뒤)
   startAccountErasures({ players: () => players.values(), endSessions: () => bot.accounts?.endSessions ?? null });
   listenToPlayers(panels, stream, players);
   followLanguages(panels);
+  followAutoplay(panels, players);
   playerEvents.on("disposed", (player, _reason, end) => stay.onDisposed(player, end));
   // 캐시 파일의 볼륨을 측정했으면 그 곡을 트는 모든 서버가 새 고정 게인으로 램프한다(같은 곡을 여러 서버가 틀 수 있다)
   measureQueue.onMeasured((audioKey) => {
@@ -355,6 +363,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   };
 
   client.once(Events.ClientReady, (ready) => {
+    void report.done();
     onReady(ready, bot, skipRestore).catch((error: unknown) => log.error(L.core.startupFinishFailed(), error));
   });
   // 음성 채널 상태는 REST로 읽을 수 없다. 게이트웨이 패킷에서만 알 수 있어 여기서 따라간다.
@@ -379,7 +388,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   listenToLibrary(client);
 
   // 실패는 init이 받아 기동 실패로 내린다
-  bestEffort(log, init(bot, { commands, potServer, logFile, shutdown, onFault }), L.core.startupInit(), "error");
+  bestEffort(log, init(bot, boot, { commands, onFault }), L.core.startupInit(), "error");
 }
 
 // 라이브러리(discord.js, REST)가 알리는 경고와 진행을 로그에 남긴다
@@ -405,7 +414,7 @@ function listenToLibrary(client: Client) {
 // 서버 언어가 바뀌면 그 서버의 재생 패널을, 봇 기본 언어나 쓸 수 있는 언어가 바뀌면 모든 서버의 재생 패널을 다시 그린다
 function followLanguages(panels: NowPlayingPanel) {
   guildSettings.onChanged((guildId, fields) => {
-    if (fields.includes("language")) void bestEffort(log, panels.redrawLanguage([guildId]), L.core.guildLanguagePanelRedraw(), "warn");
+    if (fields.includes("language")) void bestEffort(log, panels.redraw([guildId]), L.core.guildLanguagePanelRedraw(), "warn");
   });
   const shapeOf = () => `${botLanguage()}|${languagesNow().length}`;
   let shape = shapeOf();
@@ -413,7 +422,18 @@ function followLanguages(panels: NowPlayingPanel) {
     const now = shapeOf();
     if (now === shape) return;
     shape = now;
-    void bestEffort(log, panels.redrawLanguage(), L.core.botLanguagePanelRedraw(), "warn");
+    void bestEffort(log, panels.redraw(), L.core.botLanguagePanelRedraw(), "warn");
+  });
+}
+
+// 자동재생을 쓸 수 있는지가 바뀌면(운영자가 끄고 켜기, 장르를 모두 삭제하거나 다시 추가하기) 패널의 버튼을 맞추고, 쓸 수 없게 됐으면 켜 둔 서버의 자동재생도 끈다
+function followAutoplay(panels: NowPlayingPanel, players: PlayerRegistry) {
+  let ready = autoplayReady();
+  documents.onDocsChanged((names) => {
+    if (!names.includes("genres") || autoplayReady() === ready) return;
+    ready = !ready;
+    if (!ready) for (const player of players.values()) player.endAutoplay();
+    void bestEffort(log, panels.redraw(), L.core.autoplayPanelRedraw(), "warn");
   });
 }
 
@@ -436,7 +456,9 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   const { players, panels, stay } = bot;
   log.info({ tags: ["startup"] }, L.core.botReady({ tag: client.user.tag }));
   log.info(L.core.guildsWaiting({ count: client.guilds.cache.size }));
-  new BotPresence(client).start(); // 활동 문구
+  const presence = new BotPresence(client);
+  presence.start();
+  documents.onDocsChanged((names) => void (names.includes("status") && presence.restart()));
   // 스포티파이 익명 상태와 토큰(첫 자동완성이 스포티파이를 쓰게). 저장해 둔 것이 쓸 만하면 요청하지 않는다
   void spotifySource.prepareAnonymous();
 
@@ -497,7 +519,7 @@ function warnMissingText() {
   });
 }
 
-async function init(bot: BotContext, { commands, potServer, logFile, shutdown, onFault }: { commands: Map<string, SlashCommand>; potServer: PotServer; logFile: LogFile | null; shutdown: Shutdown; onFault: OnFault }) {
+async function init(bot: BotContext, boot: Boot, { commands, onFault }: { commands: Map<string, SlashCommand>; onFault: OnFault }) {
   const { client, players } = bot;
   try {
     log.info({ tags: ["startup"] }, L.core.startupStarted());
@@ -508,13 +530,14 @@ async function init(bot: BotContext, { commands, potServer, logFile, shutdown, o
     commandLoader.followEnabledCommands(() => loadCommands(commands), deploySlashCommands);
     loadEvents(bot, onFault);
     // 이제부터 끄면 세션을 저장하고 연결, 봇까지 정리한다
-    shutdown.attach({ client, players, stay: bot.stay, restartNotices: () => restartNotices(bot) });
+    boot.shutdown.attach({ client, players, stay: bot.stay, restartNotices: () => restartNotices(bot) });
+    boot.report.phase("discord");
     await loginWithRetry(client, config.discord.token);
   } catch (error) {
     const stopped = error instanceof StartupStopped;
     if (!stopped) log.error(L.core.startupFailed(), error);
     if (codeOf(error) === "DisallowedIntents") log.error(refusedAtLogin());
-    stopFailedStart(client, { potServer, logFile }, failedStartCode(error, stopped));
+    void giveUp(boot, client, failedStartCode(error, stopped));
   }
 }
 

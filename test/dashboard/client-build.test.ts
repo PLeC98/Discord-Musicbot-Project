@@ -75,3 +75,12 @@ test("화면 빌드: 공유 안내와 영어 끝소리 표가 들어가고, Node
     [],
   );
 });
+
+test("개발 서버는 화면이 import하는 폴더의 파일만 내준다. userdata/(DB, 로그)와 저장소 루트의 파일은 읽을 수 없다", async () => {
+  type Vite = { resolveConfig(inline: object, command: "serve"): Promise<object>; isFileLoadingAllowed(config: object, file: string): boolean };
+  const { resolveConfig, isFileLoadingAllowed } = (await import(VITE)) as Vite;
+  const config = await resolveConfig({ root: CLIENT, configFile: path.join(CLIENT, "vite.config.ts"), logLevel: "silent" }, "serve");
+  const allowed = (rel: string) => isFileLoadingAllowed(config, path.join(CLIENT, "..", rel).split(path.sep).join("/"));
+  for (const rel of ["dashboard/src/main.ts", "src/rules/net-address.ts", "locales/ko/screen/tunables.ts", "data/english-finals.json"]) assert.equal(allowed(rel), true, rel);
+  for (const rel of ["userdata/database/settings.db", "userdata/logs/bot.log", "userdata/.env", "package.json"]) assert.equal(allowed(rel), false, rel);
+});

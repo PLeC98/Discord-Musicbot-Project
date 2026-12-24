@@ -7,7 +7,7 @@
 
 import type { ButtonInteraction, StringSelectMenuInteraction } from "discord.js";
 import type { BotContext } from "../../app/bot-context.ts";
-import { PRIVACY, customId, partsOf } from "../../ui/custom-ids.ts";
+import { PRIVACY, RECAP, customId, partsOf } from "../../ui/custom-ids.ts";
 import { LIFETIME, noticeSelf, updateSelf } from "../../ui/delivery.ts";
 import { frame, post } from "../../ui/frame.ts";
 import { erasedReply, exportReply, incognitoReply } from "../../ui/privacy-panel.ts";
@@ -34,6 +34,8 @@ const EXPORT_NAME = "my-data.zip";
 async function press(interaction: ButtonInteraction, bot: BotContext) {
   const { action, rest } = partsOf(interaction.customId);
   if (action === "retention-ok") return saveRetention(interaction, Number(rest[0]));
+  // 꺼진 내 리캡의 켜기 버튼. 확인 화면에서 취소하면 그 리캡을 다시 그린다
+  if (action === "on" && rest[0] === "recap") return turnOn(interaction, false, customId(RECAP, "scope", "me", ...rest.slice(1)));
   return act(interaction, action, rest[0] === "reply", bot);
 }
 
@@ -55,9 +57,9 @@ async function act(interaction: ButtonInteraction | StringSelectMenuInteraction,
   await updateSelf(interaction, post(panelView(interaction, confirm)), LIFETIME.screen);
 }
 
-// 켜기. 만 14세 이상을 확인한 적이 없으면 확인 화면을 먼저 그린다(agreed: 확인 버튼을 눌렀다)
-async function turnOn(interaction: ButtonInteraction | StringSelectMenuInteraction, agreed: boolean) {
-  if (!agreed && userSettings.agreedAtOf(interaction.user.id) === null) return updateSelf(interaction, post(panelView(interaction, "on")), LIFETIME.screen);
+// 켜기. 만 14세 이상을 확인한 적이 없으면 확인 화면을 먼저 그린다(agreed: 확인 버튼을 눌렀는지, cancelTo: 그 화면의 취소 버튼 custom_id)
+async function turnOn(interaction: ButtonInteraction | StringSelectMenuInteraction, agreed: boolean, cancelTo: string | null = null) {
+  if (!agreed && userSettings.agreedAtOf(interaction.user.id) === null) return updateSelf(interaction, post(panelView(interaction, "on", null, cancelTo)), LIFETIME.screen);
   const result = setPersonalListening(interaction.user.id, "on", Date.now(), { agreed });
   if (!result.ok) return noticeSelf(interaction, privateText(interaction).errors.notice(result.code));
   await updateSelf(interaction, post(panelView(interaction)), LIFETIME.screen);

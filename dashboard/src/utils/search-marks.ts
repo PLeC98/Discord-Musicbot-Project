@@ -19,6 +19,7 @@ const GLOBAL = "@defaults";
 
 export const SEARCH_MARKS: readonly SearchMark[] = [
   { id: "operators", tab: "settings", label: (t) => t.tunables.groups.operators.title },
+  { id: "connection", tab: "settings", label: (t) => t.connection.title },
   { id: "visibility", tab: "settings", label: (t) => t.tunables.visibility.title },
   { id: "age-content", tab: "settings", label: (t) => t.ageContent.title },
   { id: "commands", tab: "settings", label: (t) => t.commands.title },
@@ -41,7 +42,7 @@ export const SEARCH_MARKS: readonly SearchMark[] = [
   { id: "presence-interval", tab: "presence", open: GLOBAL, label: (t) => t.presence.interval },
   { id: "presence-messages", tab: "presence", open: GLOBAL, label: (t) => t.presence.messages },
   { id: "announce", tab: "guilds", label: (t) => t.manage.announce.title },
-  { id: "log-settings", tab: "logs", label: (t) => t.logs.settingsDialog.title },
+  { id: "log-settings", tab: "settings", label: (t) => t.tunables.groups.logs.title },
   { id: "archive-export", tab: "backup", label: (t) => t.archive.exportTitle },
   { id: "archive-import", tab: "backup", label: (t) => t.archive.importTitle },
   { id: "snapshots", tab: "backup", label: (t) => t.snapshots.title },

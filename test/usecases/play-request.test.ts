@@ -381,7 +381,7 @@ test("캐시 파일이 있는 곡은 추가할 때부터 그 음원을 잰 길�
   const trackLookup = await import("../../src/store/track-lookup.ts");
   const yt = "https://www.youtube.com/watch?v=lenreq00001";
   audioCache.recordDownloadStart("yt:lenreq00001", { title: "곡" });
-  audioCache.recordDownloadComplete("yt:lenreq00001", audioCache.getFilePath("yt:lenreq00001"), 1, { title: "곡" }, { durationSec: 213.4 });
+  audioCache.recordDownloadComplete("yt:lenreq00001", 1, { title: "곡" }, { durationSec: 213.4 });
   const sp = "https://open.spotify.com/track/lenreq1";
   trackLookup.recordTrackLookup({ requestKey: sp, pageUrl: sp, audioUrl: yt, platform: "spotify", title: "곡" });
   const bot = makeBot();

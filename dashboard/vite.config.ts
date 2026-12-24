@@ -98,12 +98,13 @@ export default defineConfig({
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
     // 처음에 받는 문구표(locales)를 따로 청크로 나눈다. 나누지 않으면 rolldown이 처음에 받는 코드를 진입 청크 하나로 합쳐 크기 경고 한도(500kB)를 넘는다.
     // $initial: 진입에서 정적 import로 이어지는 모듈만 고른다(화면을 열 때 받는 문구는 그 화면 청크에 남는다)
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "text", test: /[\\/]locales[\\/]/, tags: ["$initial"] }] } } },
+    // setup.html: 첫 설정 화면. 대시보드와 따로 여는 페이지다(src/setup/main.ts)
+    rolldownOptions: { input: ["index.html", "setup.html"].map((page) => path.join(root, "dashboard", page)), output: { codeSplitting: { groups: [{ name: "text", test: /[\\/]locales[\\/]/, tags: ["$initial"] }] } } },
   },
   server: {
     port: 5173,
-    // 공유 모듈과 조사 도우미의 표(data/)가 저장소 뿌리에 있다
-    fs: { allow: [root] },
+    // 화면이 import하는 폴더만 연다. 저장소 전체를 열면 /@fs/ 로 userdata/의 DB, 로그까지 읽을 수 있다
+    fs: { allow: ["dashboard", "src", "locales", "data", "node_modules"].map((dir) => path.join(root, dir)) },
     // 봇이 답하는 경로: API · 로그인 · 파비콘과 매니페스트(꾸미기에서 올린 그림)
     proxy: Object.fromEntries(["/api", "/auth", "/favicon", "/manifest.webmanifest"].map((route) => [route, { target: "http://localhost:33333", changeOrigin: true }])),
   },

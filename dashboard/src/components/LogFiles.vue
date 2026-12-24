@@ -66,7 +66,7 @@
       <!-- 필터, 검색으로 다시 읽는 동안: 줄 영역 위 가장자리 막대, 이전 줄은 흐리게 두고 누를 수 없게 -->
       <Transition name="fade"><LinearProgress v-if="reloadShown" class="absolute! inset-x-(--r-inner) top-0 z-1 w-auto!" /></Transition>
       <div ref="pane" class="@container/log flex-1 min-h-0 overflow-y-auto rounded-(--r-inner) bg-(--log-pane) py-2 pl-3 [&::-webkit-scrollbar-track]:my-[calc(var(--r-inner)-5px)]" :class="overflowing ? 'pr-2.25' : 'pr-3'" @scroll="onScroll">
-        <p v-if="!enabled" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.off }}</p>
+        <p v-if="!enabled && !files.length" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.off }}</p>
         <!-- 처음 읽는 동안은 비어 있음 대신 뼈대, 실패하면 실패로 -->
         <Transition v-else name="fade" mode="out-in">
           <SkeletonBlock v-if="firstShown" shape="lines" :count="8" />

@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildDashboardIfStale, alignFfmpegAtStartup, type DashboardPaths } from "../../src/app/startup-prepare.ts";
+import { buildDashboardIfStale, alignFfmpegAtStartup, startupPreparation, type DashboardPaths } from "../../src/app/startup-prepare.ts";
 import { _resetJobs } from "../../src/infra/script-job.ts";
 import { TARGETS } from "../../src/media/ffmpeg/release.ts";
 import { withConfig } from "../helpers/config.ts";
@@ -131,4 +131,15 @@ test("ffmpeg 맞추기: FFMPEG_PATH를 쓰면 하지 않는다", async () => {
   fs.writeFileSync(script, `require("fs").writeFileSync(${JSON.stringify(path.join(base, "never-ran"))}, "x")`);
   await withConfig({ ffmpeg: { path: "C:/ffmpeg.exe" } }, () => alignFfmpegAtStartup(path.join(base, "none"), script));
   assert.equal(fs.existsSync(path.join(base, "never-ran")), false);
+});
+
+test("기동 준비는 처음 기다릴 때 한 번만 시작하고, 화면이 준비된 뒤 나머지를 차례로 한다", async () => {
+  const seen: string[] = [];
+  const step = (name: string) => async () => void seen.push(name);
+  const prepare = startupPreparation({ screen: step("screen"), tools: [step("ffmpeg"), step("bgutil")] });
+  assert.deepEqual(seen, []);
+  await prepare.screen();
+  await prepare.all();
+  await prepare.screen();
+  assert.deepEqual(seen, ["screen", "ffmpeg", "bgutil"]);
 });

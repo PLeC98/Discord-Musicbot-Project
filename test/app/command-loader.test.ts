@@ -82,6 +82,28 @@ test("운영 설정값을 저장해 켜진 명령이 바뀌면 실행 목록을 
   }
 });
 
+test("자동재생을 끄거나 장르를 모두 지우면 /autoplay를 등록하지 않고, 저장하는 대로 맞춘다", async () => {
+  const documents = await import("../../src/config/documents.ts");
+  const names = () => enabledCommands().map((c) => c.name);
+  const calls: string[] = [];
+  const off = followEnabledCommands(
+    () => calls.push("load"),
+    () => calls.push("deploy"),
+  );
+  const save = (change: object) => documents.put("genres", { ...(documents.get("genres") as object), ...change }, documents.revisionOf("genres"));
+  try {
+    save({ enabled: true });
+    assert.deepEqual([names().includes("autoplay"), calls], [true, []], "켜진 명령이 그대로다");
+    save({ enabled: false });
+    assert.deepEqual([names().includes("autoplay"), calls], [false, ["load", "deploy"]]);
+    save({ enabled: true, genres: {} });
+    assert.equal(names().includes("autoplay"), false, "장르가 없다");
+  } finally {
+    off();
+    documents._use();
+  }
+});
+
 test("이름이 같아도 배포할 정의의 문구가 바뀌면(봇 기본 언어를 바꿨을 때) 다시 등록한다", () => {
   const calls: string[] = [];
   let text = "한 언어";
@@ -108,6 +130,13 @@ test("명령 목록의 명령 전부가 유효한 정의(name/description)다", 
     assert.ok(c.name.length > 0);
     assert.equal(typeof ("description" in c ? c.description : undefined), "string");
   }
+});
+
+test("전역으로 등록할 때만 서버 설치 전용으로 정한다(서버 명령에는 디스코드가 이 값을 받지 않는다)", async () => {
+  const { withConfig } = await import("../helpers/config.ts");
+  const typesOf = (guildId: string) => withConfig({ discord: { guildId } }, () => definitions().map((c) => c.integration_types));
+  assert.ok(typesOf("").every((types) => types?.length === 1 && types[0] === 0));
+  assert.ok(typesOf("123456789012345678").every((types) => types === undefined));
 });
 
 test("배포용 정의는 켜진 명령이다(언어가 하나뿐이면 /language는 꺼진다)", () => {
@@ -232,20 +261,6 @@ test("등록 대상이 서버에서 전역(또는 다른 서버)으로 바뀌면
   putCalls = [];
   await withConfig({ discord: { guildId: null } }, () => deployCommands({ hashPath, force: true, put, get }));
   assert.equal(putCalls.length, 1, "대상이 같으면 비우지 않는다");
-});
-
-test("대상을 적기 전의 해시 파일은 지문이 같은 기동에서 지금 대상을 채운다", async () => {
-  const { withConfig } = await import("../helpers/config.ts");
-  const hashPath = freshHashPath();
-  await withConfig({ discord: { guildId: "112233445566778899" } }, () => deployCommands({ hashPath, put, get }));
-  const { fingerprint } = JSON.parse(fs.readFileSync(hashPath, "utf8"));
-  fs.writeFileSync(hashPath, JSON.stringify({ fingerprint }));
-
-  putCalls = [];
-  const r = await withConfig({ discord: { guildId: "112233445566778899" } }, () => deployCommands({ hashPath, put, get }));
-  assert.ok(r.ok && r.skipped);
-  assert.equal(putCalls.length, 0);
-  assert.equal(JSON.parse(fs.readFileSync(hashPath, "utf8")).guildId, "112233445566778899");
 });
 
 test("서버에 등록할 때 남은 전역 명령은 지우지 않고 알린다(다른 서버가 그것으로 돈다)", async () => {

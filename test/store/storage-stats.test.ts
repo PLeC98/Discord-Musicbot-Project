@@ -30,12 +30,12 @@ after(() => {
 });
 
 test("캐시: 수, 크기와 상한, 지키는 파일, 한 번도 틀지 않은 파일, 다운로드 실패 행. 실제로 삭제한 정리를 기억한다", async () => {
-  const ins = cacheDb.get().prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, downloaded_at) VALUES (?, ?, ?, ?, ?, ?)");
+  const ins = cacheDb.get().prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, play_count, downloaded_at) VALUES (?, ?, ?, ?, ?)");
   const old = Date.now() - 90 * 86_400_000;
-  ins.run("played", "cached", "/nx/played.opus", 3_000_000, 4, Date.now());
-  ins.run("guarded", "cached", "/nx/guarded.opus", 2_000_000, 0, old);
-  ins.run("fresh", "cached", "/nx/fresh.opus", 1_000_000, 0, old);
-  ins.run("broken", "error", null, null, 0, null);
+  ins.run("played", "cached", 3_000_000, 4, Date.now());
+  ins.run("guarded", "cached", 2_000_000, 0, old);
+  ins.run("fresh", "cached", 1_000_000, 0, old);
+  ins.run("broken", "error", null, 0, null);
   audioCache.protect("g-stats", "guarded");
 
   const before = audioCache.storageStats();

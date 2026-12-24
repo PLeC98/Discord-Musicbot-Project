@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/app/terminal.ts: [y/N] 묻기. 빈 입력은 아니오, 엉뚱한 입력은 다시 묻고, 입력이 닫히면 아니오, Ctrl+C면 interrupt. 터미널 판정은 입력과 출력 둘 다
+// src/app/terminal.ts: [y/N] 묻기(빈 입력은 아니요, 엉뚱한 입력은 다시 묻고, 입력이 닫히면 아니요, Ctrl+C면 interrupt), 터미널 판정, 가린 입력을 받는 동안 비켜 주기
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
-import { askYesNo, isTerminal } from "../../src/app/terminal.ts";
+import { askYesNo, borrowTerminal, isTerminal, onTerminalInterrupt } from "../../src/app/terminal.ts";
 
 // 가짜 터미널. typed: 물을 때마다 차례로 넣을 줄(다 쓰면 넣지 않는다)
 function terminalWith(typed: string[]) {
@@ -59,4 +59,24 @@ test("묻는 동안 Ctrl+C를 누르면 interrupt", async () => {
 test("터미널은 입력과 출력이 둘 다 터미널일 때만", () => {
   assert.equal(isTerminal({ stdin: Object.assign(new PassThrough(), { isTTY: true }), stdout: Object.assign(new PassThrough(), { isTTY: true }) }), true);
   assert.equal(isTerminal({ stdin: Object.assign(new PassThrough(), { isTTY: true }), stdout: new PassThrough() }), false);
+});
+
+test("키를 직접 받는 동안 넣은 글자를 찍지 않고, 돌려준 뒤에는 Ctrl+C를 다시 받는다", async () => {
+  const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => stdin });
+  const stdout = Object.assign(new PassThrough(), { isTTY: true, columns: 80 });
+  let printed = "";
+  stdout.on("data", (chunk: Buffer) => (printed += chunk.toString()));
+  let interrupts = 0;
+  const settle = () => new Promise((done) => setTimeout(done, 20));
+  onTerminalInterrupt({ stdin, stdout }, () => interrupts++);
+  const giveBack = await borrowTerminal({ stdin, stdout });
+  stdin.on("data", () => undefined).resume();
+  printed = "";
+  stdin.write("secret\u0003");
+  await settle();
+  assert.deepEqual([printed, interrupts], ["", 0]);
+  giveBack();
+  stdin.write("\u0003");
+  await settle();
+  assert.equal(interrupts, 1);
 });

@@ -153,6 +153,8 @@ const UserEraseBody = z.object({ userId: z.string({ error: "user-id-invalid" sat
 const MyListeningBody = z.object({ action: z.enum(["on", "pause", "delete"], { error: "bad-request" satisfies Code }), agreed: z.boolean().optional() }, { error: "bad-request" satisfies Code });
 /** 비공개 세션(PUT /api/me/listening/incognito) { minutes }. 고를 수 있는 길이(분)이거나 null(끄기) */
 const IncognitoBody = z.object({ minutes: z.union([z.number().refine(isIncognitoMinutes), z.null()], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 청취 기록을 켜라는 안내 닫기(PUT /api/me/listening/offer) { declined } */
+const OfferCloseBody = z.object({ declined: z.boolean({ error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 청취 기록 찾기 요청. q: 찾을 글(없으면 null), range: 기간(없으면 전체) */
 const HistoryQuerySchema = z.object({ q: z.string().max(HISTORY_QUERY_MAX).nullable(), range: z.enum(HISTORY_RANGES).nullable() }, { error: "bad-request" satisfies Code });
 /** 청취 기록 지우기(POST .../listening/recent/delete). ids: 고른 재생, 아니면 query에 맞는 것 모두(guild: 내 기록을 그 서버의 것만) */
@@ -292,6 +294,7 @@ export {
   RecapAnnounceBody,
   RetentionBody,
   IncognitoBody,
+  OfferCloseBody,
   HistoryDeleteBody,
   OnTrackBody,
   SeekBody,

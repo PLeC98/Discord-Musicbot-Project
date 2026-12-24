@@ -60,7 +60,7 @@
           </div>
           <!-- 양 끝은 화면이 채우는 슬롯이다. 휴대폰은 왼쪽 맨 앞에 드로어 메뉴, 오른쪽 맨 끝은 늘 알림함 -->
           <div class="absolute left-1 inset-y-0 flex items-center gap-1 max-w-[26%] md:max-w-[35%]">
-            <button type="button" :class="TOPBAR_BTN" class="md:hidden" :aria-label="T.openMenu" :aria-expanded="drawerOpen" @click="drawerOpen = true"><Icon name="menu" :size="24" /></button>
+            <DrawerButton class="md:hidden" :aria-expanded="drawerOpen" @click="drawerOpen = true" />
             <div id="topbar-start" class="flex items-center gap-1 min-w-0"></div>
           </div>
           <!-- 운영자 패널은 가운데 제목이 짧아 저장 바가 제목 옆까지 차지한다.
@@ -109,9 +109,9 @@ import AppWallpaper from "./components/AppWallpaper.vue";
 import NowPlayingDock from "./shell/NowPlayingDock.vue";
 import NotificationInbox from "./shell/NotificationInbox.vue";
 import { useNowPlayingStore } from "./stores/now-playing.ts";
+import DrawerButton from "./shell/DrawerButton.vue";
 import SessionBar from "./shell/SessionBar.vue";
 import { shell } from "./shell/shell-state.ts";
-import { TOPBAR_BTN } from "./utils/topbar.ts";
 import GuildAvatar from "./components/GuildAvatar.vue";
 import MarqueeText from "./components/MarqueeText.vue";
 import { useGuildsStore } from "./stores/guilds.ts";

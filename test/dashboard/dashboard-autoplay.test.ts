@@ -6,7 +6,8 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
-import { useDefaultDocuments } from "../helpers/config-docs.ts";
+import * as documents from "../../src/config/documents.ts";
+import { useDefaultDocuments, useDocument } from "../helpers/config-docs.ts";
 import { fakeBot, fakePlayer } from "../helpers/fake.ts";
 import { signedInAs, requestJson } from "../helpers/dashboard.ts";
 import { listenForFetch, baseUrl } from "../helpers/listen.ts";
@@ -112,4 +113,15 @@ test("플레이어가 없는데 끄면 no-song", async () => {
   players.clear();
   const r = await req<{ code: string }>("POST", `/api/guilds/${GUILD_ID}/player/autoplay`, { genre: null });
   assert.deepEqual([r.status, r.json.code], [409, "no-song"]);
+});
+
+test("운영자가 자동재생을 껐으면 켤 수 없다", async () => {
+  const [genre] = Object.keys(genreConfig.genres().genres);
+  useDocument("genres", { ...(documents.get("genres") as object), enabled: false });
+  try {
+    const r = await req<{ code: string }>("POST", `/api/guilds/${GUILD_ID}/player/autoplay`, { genre });
+    assert.deepEqual([r.status, r.json.code], [409, "autoplay-unavailable"]);
+  } finally {
+    useDefaultDocuments();
+  }
 });

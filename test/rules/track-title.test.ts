@@ -129,6 +129,10 @@ test("따옴표: 단어 안의 아포스트로피(You’re)와 한 글자 축약
   assert.deepEqual(read("Rock 'n' Roll Night - 하늘빛", "하늘빛"), { artists: ["하늘빛"], title: "Rock 'n' Roll Night", work: null, vocalSynth: false });
 });
 
+test("따옴표: '가수 - 곡 (부제 \"말\")'의 괄호 안 따옴표 부분은 곡 제목이 아니다", () => {
+  assert.equal(read('하늘빛 - 새벽 노래 (Side "AB")', "하늘빛").title, "새벽 노래");
+});
+
 test('" | " 세그먼트 끝의 영상 종류 표시(Music Video, Lyric Video)와 "- 채널"은 뗀다', () => {
   assert.equal(read("새벽 노래 | 바람 Music Video - 하늘빛 게임즈", "하늘빛 게임즈").title, "새벽 노래 | 바람");
 });

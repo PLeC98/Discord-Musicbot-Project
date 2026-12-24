@@ -285,20 +285,19 @@ test("저장하면 IP 위치 DB, 봇 기본 언어도 바로 적용된다", asyn
   assert.deepEqual([config.geoip.enabled, config.i18n.botLanguage], [false, "qps-ploc"]);
 });
 
-test("제거된 운영 설정값은 예전 내보내기 파일에 있어도 모르는 이름으로 거부하지 않는다", () => {
-  assert.deepEqual(tunables.problemsOf({ TEST_LANGUAGE_ENABLED: "true" }), []);
+test("모르는 이름은 불러오기의 문제로 알린다", () => {
   assert.deepEqual(
     tunables.problemsOf({ NO_SUCH_TUNABLE: "1" }).map((one) => one.code),
     ["tune-unknown-key"],
   );
 });
 
-test("DB에 남은 제거된 운영 설정값은 기동 때 경고 없이 무시하고, 화면에 내려주지 않고, 다음에 저장할 때 지운다", async () => {
-  docs.write("tunables", { TEST_LANGUAGE_ENABLED: "true", QUEUE_MAX_TRACKS: "300" }, 0);
+test("DB에 남은 모르는 운영 설정값은 기동 때 경고 없이 무시하고, 화면에 내려주지 않고, 다음에 저장할 때 지운다", async () => {
+  docs.write("tunables", { NO_SUCH_TUNABLE: "true", QUEUE_MAX_TRACKS: "300" }, 0);
   const from = sink.buffer.length;
   tunables.load();
   assert.equal(config.bot.maxQueueSize, 300);
-  assert.ok(!sink.buffer.slice(from).some((e) => e.text.includes("TEST_LANGUAGE_ENABLED")));
+  assert.ok(!sink.buffer.slice(from).some((e) => e.text.includes("NO_SUCH_TUNABLE")));
 
   const view = await req<View>("GET");
   assert.deepEqual(view.json.values, { QUEUE_MAX_TRACKS: "300" });

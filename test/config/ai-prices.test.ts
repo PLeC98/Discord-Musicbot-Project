@@ -20,6 +20,20 @@ test("키가 없는 로컬은 0, 가격표에 있으면 그 값, 없는 모델, 
   assert.equal(prices.priceOf("nope", "gpt-x", book), null);
 });
 
+test("직접 입력한 가격: 그 프로바이더, 모델의 것만. 캐시 입력을 비우면 입력 가격, 0도 가격이다", () => {
+  const own = { custom: { a: { input: 0.5, output: 1.5, cached: 0.05 }, b: { input: 1, output: 2 }, free: { input: 0, output: 0 } } };
+  assert.deepEqual(prices.ownPriceOf(own, "custom", "a"), [0.5, 1.5, 0.05]);
+  assert.deepEqual(prices.ownPriceOf(own, "custom", "b"), [1, 2, 1]);
+  assert.deepEqual(prices.ownPriceOf(own, "custom", "free"), [0, 0, 0]);
+  assert.equal(prices.ownPriceOf(own, "openai", "a"), null);
+  assert.equal(prices.ownPriceOf(own, "custom", "c"), null);
+});
+
+test("직접 입력한 가격이 한쪽만 있거나 숫자가 아니면 가격 모름", () => {
+  for (const bad of [{ input: 1 }, { output: 1 }, { input: -1, output: 1 }, { input: "1", output: 1 }, null, "x"]) assert.equal(prices.ownPriceOf({ custom: { a: bad } }, "custom", "a"), null);
+  for (const bad of [undefined, null, 3, { custom: null }]) assert.equal(prices.ownPriceOf(bad, "custom", "a"), null);
+});
+
 test("비용: 캐시에서 읽은 입력은 캐시 값, 나머지 입력은 입력 값, 출력은 출력 값", () => {
   // (1000 - 400) * 2 + 400 * 0.5 + 100 * 8 = 1200 + 200 + 800 = 2200 → 100만으로 나눈다
   assert.equal(prices.costOf([2, 8, 0.5], { input: 1000, output: 100, cached: 400, reasoning: 20 }), 0.0022);

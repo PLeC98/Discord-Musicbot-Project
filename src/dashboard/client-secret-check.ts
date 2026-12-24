@@ -11,7 +11,7 @@ import crypto from "node:crypto";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 import { discordHttp, retryAfterMs, type DiscordHttp } from "./discord-api.ts";
-import { isBadClient, revokeToken } from "./oauth-client.ts";
+import { isBadClient, revokeToken, type Credentials } from "./oauth-client.ts";
 
 const log = logger.child({ category: "dashboard" });
 
@@ -43,10 +43,10 @@ function verdictOf(error: unknown): Verdict {
   return { kind: "fixed", status, error: code };
 }
 
-/** 시크릿을 한 번 확인한다. 가짜 토큰은 매번 새로 만든다 */
-async function checkClientSecret(http: DiscordHttp = discordHttp): Promise<Verdict> {
+/** 시크릿을 한 번 확인한다. 가짜 토큰은 매번 새로 만든다. as: 확인할 자격(생략하면 실행 중인 봇의 것) */
+async function checkClientSecret(http: DiscordHttp = discordHttp, as?: Credentials): Promise<Verdict> {
   try {
-    await revokeToken(http, crypto.randomBytes(32).toString("base64url"));
+    await revokeToken(http, crypto.randomBytes(32).toString("base64url"), { as });
     return { kind: "ok" };
   } catch (error) {
     return verdictOf(error);

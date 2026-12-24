@@ -22,7 +22,11 @@ const loadFailed = "설정을 불러오지 못했어요.";
 /** 기본값을 편집기에 불러왔다(아직 저장하지 않았다) */
 const defaultLoaded = "기본값을 불러왔어요";
 const defaultLoadedNote = "저장하면 반영돼요. 취소하면 지금 설정으로 돌아가요.";
+/** 설정 전체를 다루는 ⋮ 메뉴(자동재생, 상태 문구) */
+const importFile = "불러오기";
+const exportAll = "전체 내보내기";
+const reset = "초기화";
 /** ⋯ 메뉴 버튼 */
 const more = "더 보기";
 
-export { unsaved, unsavedLong, fixFirst, fixFirstIn, revert, save, saveRestart, saveRestartShort, saving, saved, saveFailed, saveFailedSentence, loadFailed, defaultLoaded, defaultLoadedNote, more };
+export { unsaved, unsavedLong, fixFirst, fixFirstIn, revert, save, saveRestart, saveRestartShort, saving, saved, saveFailed, saveFailedSentence, loadFailed, defaultLoaded, defaultLoadedNote, importFile, exportAll, reset, more };

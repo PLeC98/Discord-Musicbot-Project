@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// OpenPGP 분리 서명 확인(yt-dlp의 SHA2-256SUMS.sig). 키 하나를 지문으로 고정하고 그 키의 서명만 받는다. Node의 crypto만 쓴다.
-// 받는 것: v4 공개 키(RSA), v4 서명(바이너리 문서, RSA, SHA-256/384/512), 서명의 해시 부분에 서명한 키의 지문(issuer fingerprint)이 있을 것.
+// OpenPGP 서명 확인: 분리 서명(yt-dlp의 SHA2-256SUMS.sig)과 글에 붙은 서명(cloudflared 패키지 저장소의 InRelease). 키 하나를 지문으로 고정하고 그 키의 서명만 받는다. Node의 crypto만 쓴다.
+// 받는 것: v4 공개 키(RSA), v4 서명(바이너리 문서나 글, RSA, SHA-256/384/512), 서명의 해시 부분에 서명한 키의 지문(issuer fingerprint)이 있을 것.
 // 그 밖(다른 알고리즘, 부분 길이 패킷, 모르는 중요 하위 패킷)은 거절한다. 형식은 RFC 4880
 
 import crypto from "node:crypto";
@@ -14,7 +14,8 @@ const bad = (why: RuleCode, params?: RuleParams) => problemError("BAD_SIGNATURE"
 
 const TAG = { signature: 2, publicKey: 6 } as const;
 const RSA = 1;
-const BINARY_DOCUMENT = 0;
+/** 서명의 형식 번호. 글 서명은 줄 끝을 CRLF로 맞춰 서명한다 */
+const KIND = { binary: 0, text: 1 } as const;
 /** 서명의 해시 알고리즘 번호 → Node의 이름 */
 const HASHES: Record<number, string> = { 8: "sha256", 9: "sha384", 10: "sha512" };
 const SUB = { created: 2, issuerKeyId: 16, issuerFingerprint: 33 } as const;
@@ -77,11 +78,11 @@ function mpiAt(buf: Buffer, at: number): { value: Buffer; next: number } {
 }
 
 /** ASCII armor를 벗긴다. 헤더 줄 뒤의 빈 줄까지 건너뛰고, 끝의 체크섬 줄(=로 시작)은 뺀다 */
-function dearmor(text: string): Buffer {
+function dearmor(text: string, label: "PUBLIC KEY BLOCK" | "SIGNATURE"): Buffer {
   const lines = text.replace(/\r/g, "").split("\n");
-  const begin = lines.findIndex((line) => line.trim() === "-----BEGIN PGP PUBLIC KEY BLOCK-----");
-  const end = lines.findIndex((line) => line.trim() === "-----END PGP PUBLIC KEY BLOCK-----");
-  if (begin < 0 || end < begin) throw bad("pgp-not-key-block");
+  const begin = lines.findIndex((line) => line.trim() === `-----BEGIN PGP ${label}-----`);
+  const end = lines.findIndex((line) => line.trim() === `-----END PGP ${label}-----`);
+  if (begin < 0 || end < begin) throw bad(label === "SIGNATURE" ? "pgp-not-signed-text" : "pgp-not-key-block");
   const body = lines.slice(begin + 1, end);
   const blank = body.findIndex((line) => !line.trim());
   if (blank < 0) throw bad("pgp-no-header-end");
@@ -103,7 +104,7 @@ function fingerprintOf(body: Buffer) {
 /** armored 공개 키에서 첫 공개 키 패킷(v4 RSA)을 읽고, 그 지문이 fingerprint(공백 무시)와 같을 때만 반환한다 */
 function pinnedKey(armored: string, fingerprint: string): PinnedKey {
   const want = fingerprint.replace(/\s/g, "").toUpperCase();
-  const packet = packetsOf(dearmor(armored)).find((one) => one.tag === TAG.publicKey);
+  const packet = packetsOf(dearmor(armored, "PUBLIC KEY BLOCK")).find((one) => one.tag === TAG.publicKey);
   if (!packet) throw bad("pgp-no-key-packet");
   const body = packet.body;
   need(body, 0, 6);
@@ -144,25 +145,24 @@ function issuerOf(hashed: Buffer): string | null {
   return issuer;
 }
 
-/**
- * data에 대한 분리 서명(바이너리, 패킷 하나)을 고정한 키로 확인한다. 맞으면 돌아오고, 아니면 BAD_SIGNATURE 예외를 던진다.
- * 이유는 problem에 담는다: 다른 키가 서명함(키 교체일 수 있다), 서명이 맞지 않음(내용이나 서명이 바뀌었다), 받지 않는 형식
- */
-function verifyDetached(data: Buffer, signature: Buffer, pinned: PinnedKey): void {
-  const packets = packetsOf(signature);
-  if (packets.length !== 1 || packets[0].tag !== TAG.signature) throw bad("pgp-not-one-signature");
-  const body = packets[0].body;
+/** 서명 패킷을 읽는다. kind가 아니거나 받지 않는 형식이면 거절한다. signed: 서명한 것에 이어 붙는 앞부분, rest: 그 뒤의 위치 */
+function signatureOf(body: Buffer, kind: number) {
   need(body, 0, 6);
   const [version, type, algorithm, hashId] = [body[0], body[1], body[2], body[3]];
   const hash = HASHES[hashId];
-  if (version !== 4 || type !== BINARY_DOCUMENT || algorithm !== RSA || !hash) throw bad("pgp-signature-unsupported", { version, type, algorithm, hash: hashId });
-  const hashedLength = body.readUInt16BE(4);
-  need(body, 6, hashedLength + 2);
-  const issuer = issuerOf(body.subarray(6, 6 + hashedLength));
+  if (version !== 4 || type !== kind || algorithm !== RSA || !hash) throw bad("pgp-signature-unsupported", { version, type, algorithm, hash: hashId });
+  const rest = 6 + body.readUInt16BE(4);
+  need(body, rest, 2);
+  const issuer = issuerOf(body.subarray(6, rest));
   if (!issuer) throw bad("pgp-no-issuer");
+  return { hash, issuer, signed: body.subarray(0, rest), rest };
+}
+
+/** data에 대한 서명 패킷 하나를 고정한 키로 확인한다 */
+function verifyPacket(data: Buffer, body: Buffer, kind: number, pinned: PinnedKey): void {
+  const { hash, issuer, signed: head, rest } = signatureOf(body, kind);
   if (issuer !== pinned.fingerprint) throw bad("pgp-other-key", { issuer });
-  const unhashedLength = body.readUInt16BE(6 + hashedLength);
-  const after = 6 + hashedLength + 2 + unhashedLength;
+  const after = rest + 2 + body.readUInt16BE(rest);
   need(body, after, 2);
   const left16 = body.subarray(after, after + 2);
   const value = mpiAt(body, after + 2).value;
@@ -171,13 +171,44 @@ function verifyDetached(data: Buffer, signature: Buffer, pinned: PinnedKey): voi
   const trailer = Buffer.alloc(6);
   trailer[0] = 4;
   trailer[1] = 0xff;
-  trailer.writeUInt32BE(6 + hashedLength, 2);
-  const signed = Buffer.concat([data, body.subarray(0, 6 + hashedLength), trailer]);
+  trailer.writeUInt32BE(head.length, 2);
+  const signed = Buffer.concat([data, head, trailer]);
   if (!crypto.createHash(hash).update(signed).digest().subarray(0, 2).equals(left16)) throw bad("pgp-mismatch");
   // MPI는 앞의 0을 떼고 담는다. RSA 확인은 키 길이만큼 채운 값을 받는다
   const padded = Buffer.concat([Buffer.alloc(pinned.modulusBytes - value.length), value]);
   if (!crypto.verify(hash, signed, { key: pinned.key, padding: crypto.constants.RSA_PKCS1_PADDING }, padded)) throw bad("pgp-mismatch");
 }
 
-export { pinnedKey, verifyDetached };
+/**
+ * data에 대한 분리 서명(바이너리, 패킷 하나)을 고정한 키로 확인한다. 맞으면 그대로 끝나고, 아니면 BAD_SIGNATURE 예외를 던진다.
+ * 이유는 problem에 담는다: 다른 키가 서명함(키 교체일 수 있다), 서명이 맞지 않음(내용이나 서명이 바뀌었다), 받지 않는 형식
+ */
+function verifyDetached(data: Buffer, signature: Buffer, pinned: PinnedKey): void {
+  const packets = packetsOf(signature);
+  if (packets.length !== 1 || packets[0].tag !== TAG.signature) throw bad("pgp-not-one-signature");
+  verifyPacket(data, packets[0].body, KIND.binary, pinned);
+}
+
+const SIGNED_TEXT = /^-----BEGIN PGP SIGNED MESSAGE-----\n((?:Hash: [\w, -]+\n)*)\n([^]*?)\n(-----BEGIN PGP SIGNATURE-----\n[^]*\n-----END PGP SIGNATURE-----)\s*$/;
+
+/**
+ * 글에 붙은 서명(cleartext signature)을 고정한 키로 확인하고 서명된 글만 반환한다. 파일의 나머지는 서명되지 않았으므로 반환한 글만 써야 한다.
+ * 서명이 여럿이면 고정한 키의 것을 본다(키를 바꾸는 동안 두 키로 서명한다). 실패는 verifyDetached와 같다
+ */
+function verifySignedText(file: string, pinned: PinnedKey): string {
+  const parts = SIGNED_TEXT.exec(file.replace(/\r\n/g, "\n"));
+  if (!parts) throw bad("pgp-not-signed-text");
+  // "-"로 시작하는 줄에는 "- "가 붙어 있고, 줄 끝의 공백은 서명에 들어가지 않는다(RFC 4880 7.1)
+  const lines = parts[2].split("\n").map((line) => {
+    if (line.startsWith("-") && !line.startsWith("- ")) throw bad("pgp-not-signed-text");
+    return line.replace(/^- /, "").replace(/[ \t]+$/, "");
+  });
+  const packets = packetsOf(dearmor(parts[3], "SIGNATURE"));
+  if (!packets.length || packets.some((one) => one.tag !== TAG.signature)) throw bad("pgp-not-one-signature");
+  const own = packets.find((one) => signatureOf(one.body, KIND.text).issuer === pinned.fingerprint) ?? packets[0];
+  verifyPacket(Buffer.from(lines.join("\r\n")), own.body, KIND.text, pinned);
+  return lines.join("\n");
+}
+
+export { pinnedKey, verifyDetached, verifySignedText };
 export type { PinnedKey };

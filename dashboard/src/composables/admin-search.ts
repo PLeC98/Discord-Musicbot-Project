@@ -17,10 +17,10 @@ import { text } from "../text/index.ts";
 import type { PanelTab } from "../utils/panel-tabs.ts";
 
 // 운영 설정값 카드(ConfigTunables)를 그리는 탭. 상세 화면 안에서 그리는 그룹은 그 상세를 연다
-const TUNABLE_TABS = new Set(["settings", "appearance", "youtube", "age"]);
+const TUNABLE_TABS = new Set(["settings", "playback", "appearance", "age"]);
 const DETAIL_GROUP: Partial<Record<Tunable["group"], string>> = { ailog: "advanced" };
 // 자기 카드가 그리는 그룹의 행은 그 카드로 데려간다
-const OWN_CARD_MARK: Partial<Record<Tunable["group"], string>> = { ytdlp: "ytdlp", logs: "log-settings" };
+const OWN_CARD_MARK: Partial<Record<Tunable["group"], string>> = { ytdlp: "ytdlp" };
 
 const mark = (id: string) => `[data-search="${id}"]`;
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

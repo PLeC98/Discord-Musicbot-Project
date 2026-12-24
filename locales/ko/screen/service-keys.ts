@@ -39,7 +39,7 @@ const state = {
   ok: (last4: string | null) => (last4 ? `저장됨 · 끝 ${last4}` : "저장됨"),
   again: "다시 입력해 주세요",
 };
-const againTip = "암호화 키(SECRETS_KEY)가 바뀌었거나 저장된 값이 손상되어 복호화할 수 없어요.";
+const againTip = "봇의 비밀 키가 바뀌었거나 저장된 값이 손상되어 복호화할 수 없어요.";
 /** 바꾼 때 */
 const updated = (when: string) => `${when}에 변경`;
 const placeholderNew = "붙여넣기";

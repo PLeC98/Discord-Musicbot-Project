@@ -56,6 +56,7 @@ test("모든 항목을 담고, CSV 와 JSON 의 줄 수가 같고, 기기 기록
   );
   assert.equal("sessions" in data, false, "디스코드 쪽에는 기기 기록이 없다");
   assert.equal((data.account as { guildLayout: unknown }).guildLayout, null, "정한 적 없는 서버 배치");
+  assert.equal((data.account as { listeningOffer: unknown }).listeningOffer, null, "안내한 적 없음");
   const csv = files[1].data
     .toString("utf8")
     .replace(/^\uFEFF/, "")
@@ -65,8 +66,10 @@ test("모든 항목을 담고, CSV 와 JSON 의 줄 수가 같고, 기기 기록
 
   const folder = { folder: "abcdefghijkl", name: "친구들", color: "teal" as const, guilds: ["10000000000000000001"] };
   userSettings.setGuildLayout(ME, 0, [folder]);
+  userSettings.update(ME, { listeningOffer: { at: 0, declined: true } });
   const withDevices = await exportAccount(ME, { via: "dashboard", readme, devices: [{ signedInAt: 1, seenAt: 2, browser: "Firefox", ip: "203.0.113.7" }] });
   assert.deepEqual((JSON.parse(withDevices[0].data.toString("utf8")) as { account: { guildLayout: unknown } }).account.guildLayout, [folder], "폴더 이름은 사용자가 쓴 글이라 담는다");
+  assert.deepEqual((JSON.parse(withDevices[0].data.toString("utf8")) as { account: { listeningOffer: unknown } }).account.listeningOffer, { at: "1970-01-01T00:00:00.000Z", declined: true });
   assert.equal((JSON.parse(withDevices[0].data.toString("utf8")) as { sessions: unknown[] }).sessions.length, 1);
 });
 

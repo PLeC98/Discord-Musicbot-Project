@@ -19,10 +19,10 @@ const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: tru
 
 // 언어를 선택하는 호출: toLocale…(…), Intl의 언어별 형식, localeCompare
 const LOCALE_CALL = /\.toLocale(?:String|DateString|TimeString)\(|new Intl\.(?:Collator|DateTimeFormat|NumberFormat|RelativeTimeFormat|PluralRules|ListFormat)\(|\.localeCompare\(/g;
-// 디자인으로 영어 표기를 쓰는 곳(잠금 화면 결, 터미널 결). 그 위치에서 "en-US"를 적는다
-const ENGLISH_BY_DESIGN = new Set(["views/LoginView.vue", "components/BotInfo.vue"]);
+// 표시 언어와 상관없이 영어로 정한 곳(잠금 화면 결, 터미널 결, 언어 이름의 차례). 그 위치에서 "en-US"를 적는다
+const ENGLISH_BY_DESIGN = new Set(["views/LoginView.vue", "components/BotInfo.vue", "setup/SetupHello.vue"]);
 
-test("언어를 선택하는 호출은 utils/locale 에만(디자인으로 영어인 두 곳은 en-US를 적는다)", () => {
+test("언어를 선택하는 호출은 utils/locale 에만(영어로 정한 곳은 en-US를 적는다)", () => {
   const stray: string[] = [];
   for (const file of [SRC, ...SCREEN_TEXT].flatMap(walk)) {
     const rel = path.relative(SRC, file).split(path.sep).join("/");

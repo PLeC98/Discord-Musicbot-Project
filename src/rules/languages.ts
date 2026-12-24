@@ -8,17 +8,17 @@
 import { logLanguage } from "../infra/log/language.ts";
 import { matchTag } from "../infra/language-tag.ts";
 
-/** 언어 하나. locale: 숫자와 날짜 형식(Intl), discord: 이 언어로 받는 디스코드 로케일(정확히 같은 것만), htmlLang: 화면의 lang 속성 */
-type LanguageInfo = { tag: string; name: string; locale: string; discord: readonly string[]; htmlLang: string };
+/** 언어 하나. locale: 숫자와 날짜 형식(Intl), discord: 이 언어로 받는 디스코드 로케일(정확히 같은 것만), htmlLang: 화면의 lang 속성, hello: 첫 설정의 첫 화면에 나오는 인사말 */
+type LanguageInfo = { tag: string; name: string; locale: string; discord: readonly string[]; htmlLang: string; hello: string };
 
-const LANGUAGES = [{ tag: "ko", name: "한국어", locale: "ko-KR", discord: ["ko"], htmlLang: "ko" }] as const satisfies readonly LanguageInfo[];
+const LANGUAGES = [{ tag: "ko", name: "한국어", locale: "ko-KR", discord: ["ko"], htmlLang: "ko", hello: "안녕하세요" }] as const satisfies readonly LanguageInfo[];
 
 /**
  * 테스트 언어. 기준 언어의 문구를 바꿔 만든다(infra/pseudo-text). 테스트에서만 언어 목록에 넣는다(useTestLanguage).
  * 태그는 실제 언어와 겹치지 않는 것이어야 한다(ko-x-test는 언어 부분 맞추기에서 ko와 겹치고, x-test는 Intl이 받지 않는다)
  */
 const TEST_LANGUAGE = "qps-ploc";
-const TEST_INFO: LanguageInfo = { tag: TEST_LANGUAGE, name: "Pseudo", locale: "ko-KR", discord: [], htmlLang: TEST_LANGUAGE };
+const TEST_INFO: LanguageInfo = { tag: TEST_LANGUAGE, name: "Pseudo", locale: "ko-KR", discord: [], htmlLang: TEST_LANGUAGE, hello: "Hello" };
 
 /** 번역이 있는 언어(테스트 언어 빼고) */
 type TextLanguage = (typeof LANGUAGES)[number]["tag"];

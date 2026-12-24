@@ -15,7 +15,7 @@ import { _resetUserGuilds } from "../../src/dashboard/user-guilds.ts";
 import * as sessionRequests from "../../src/dashboard/session-requests.ts";
 import type { DiscordHttp } from "../../src/dashboard/discord-api.ts";
 import * as secrets from "../../src/store/secrets.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 
 /**
  * guilds: 사용자 ID → 그 사용자가 든 서버 ID(디스코드의 응답). failWith: 디스코드가 이 상태 코드로 거절한다(0이면 응답, 음수면 응답 없는 네트워크 실패).

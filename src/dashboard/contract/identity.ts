@@ -79,9 +79,10 @@ type AccountErased = { at: number; counts: { personalPlays: number; queueRows: n
 
 /**
  * GET, PUT /api/me/listening의 응답: 내 청취 기록(개인 기록)의 지금 상태와 내 통계의 시간대.
- * timeZone: 정한 시간대(정하지 않았으면 null), defaultTimeZone: 정하지 않았을 때 쓰는 봇 시스템의 시간대, ageConfirmed: 켜기 전 만 14세 이상 확인을 거친 적이 있다
+ * timeZone: 정한 시간대(정하지 않았으면 null), defaultTimeZone: 정하지 않았을 때 쓰는 봇 시스템의 시간대, ageConfirmed: 켜기 전 만 14세 이상 확인을 거친 적이 있다,
+ * offer: 켜라는 안내를 띄운다
  */
-type MyListening = { state: PersonalState; timeZone: string | null; defaultTimeZone: string; retention: number | null; ageConfirmed: boolean };
+type MyListening = { state: PersonalState; timeZone: string | null; defaultTimeZone: string; retention: number | null; ageConfirmed: boolean; offer: boolean };
 /** PUT /api/me/listening/retention, POST .../settings/listening/retention의 본문. months: 보관 기간(13, 25개월, null이면 무기한) */
 type RetentionBody = { months: number | null };
 /** PUT /api/me/listening/time-zone의 본문. timeZone: IANA 이름, null이면 봇 시스템의 시간대를 쓴다. 응답은 MyListening */
@@ -90,6 +91,8 @@ type TimeZoneBody = { timeZone: string | null };
 type MyListeningBody = { action: "on" | "pause" | "delete"; agreed?: boolean };
 /** PUT /api/me/listening/incognito의 본문. minutes: 비공개 세션의 길이(분, rules/listening의 INCOGNITO_MINUTES), null이면 끈다. 응답은 MyListening */
 type IncognitoBody = { minutes: number | null };
+/** PUT /api/me/listening/offer의 본문. 켜라는 안내를 닫는다. declined: 다시 안내하지 않는다(false면 한동안만). 응답은 MyListening */
+type OfferCloseBody = { declined: boolean };
 /**
  * 내 최근 들은 기록의 한 행(GET /api/me/listening/recent). 시각은 UTC 밀리초, 시간은 밀리초. guildName: 그 서버의 이름(봇이 없는 서버면 null),
  * heardMs: 내 청취 시간, togetherMs: 그중 다른 사람과 함께 들은 시간, lengthMs: 재생한 음원의 길이(모르면 표시 길이, 그것도 모르면 null),
@@ -132,4 +135,4 @@ type MyRecap = GuildRecap;
  */
 type RecapBannerReply = { periods: string[]; me: string | null; guilds: Array<{ id: string; period: string }> };
 
-export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, LoginReason, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, AccountExport, AccountErased, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap, RecapBannerReply };
+export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, LoginReason, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, AccountExport, AccountErased, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, OfferCloseBody, MyPlayRow, MyPlays, MyStats, MyRecap, RecapBannerReply };

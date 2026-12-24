@@ -26,6 +26,7 @@ const CASES: [string, Record<string, unknown>, string, unknown[]][] = [
   ],
   ["재생목록", { flatPlaylist: true, dumpSingleJson: true, playlistItems: "1:50" }, "https://www.youtube.com/playlist?list=PL1", ["--flat-playlist", "--dump-single-json", "--playlist-items", "1:50", "--", "https://www.youtube.com/playlist?list=PL1"]],
   ["포맷 정렬과 받아 둔 정보", { formatSort: ["res:360"], loadInfoJson: "C:\\x.info.json", ignoreNoFormatsError: true, cookiesFromBrowser: "firefox" }, "", ["--format-sort", "res:360", "--load-info-json", "C:\\x.info.json", "--ignore-no-formats-error", "--cookies-from-browser", "firefox", "--"]],
+  ["printToFile은 이름 하나에 값 둘. 파일 경로의 %는 겹쳐 쓴다", { breakMatchFilters: "live_status!=?post_live", print: "%(id)j", printToFile: ["%(.{id,title})j", "C:\\100% a\\x.info.json"] }, "u", ["--break-match-filters", "live_status!=?post_live", "--print", "%(id)j", "--print-to-file", "%(.{id,title})j", "C:\\100%% a\\x.info.json", "--", "u"]],
   ["false는 --no-이름", { noPlaylist: false, writeInfoJson: false }, "u", ["--no-no-playlist", "--no-write-info-json", "--", "u"]],
   ["한 글자 키, 대문자 한 글자 키, 한 글자 false", { f: "best", F: true, x: false }, "u", ["-f", "best", "--f", "--no-x", "--", "u"]],
   ["빈 문자열, 0, 음수, NaN", { format: "", retries: 0, fragmentRetries: -1, concurrentFragments: NaN }, "u", ["--format", "--retries", "0", "--fragment-retries", "-1", "--", "u"]],
@@ -35,7 +36,7 @@ const CASES: [string, Record<string, unknown>, string, unknown[]][] = [
   ["값에 공백, 따옴표, = 가 있어도 하나의 인자", { matchFilter: "title ~= 'a b' & duration>60", extractorArgs: "youtube:x=1;y=2" }, "u", ["--match-filter", "title ~= 'a b' & duration>60", "--extractor-args", "youtube:x=1;y=2", "--", "u"]],
 ];
 
-test("플래그를 인자로: dargs의 규칙과 같다", () => {
+test("플래그를 인자로: printToFile 말고는 dargs의 규칙과 같다", () => {
   for (const [label, flags, url, want] of CASES) assert.deepEqual([...argsOf(flags as YtDlpFlags), "--", url].filter(Boolean), want, label);
 });
 

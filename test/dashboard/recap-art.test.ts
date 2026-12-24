@@ -8,7 +8,7 @@ import { test, after, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import * as secrets from "../../src/store/secrets.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 import { _internals, artImageOf, artTokens, readArtToken } from "../../src/dashboard/recap-art.ts";
 
 secrets._useKey(newSecretsKey());

@@ -75,11 +75,12 @@ test("같은 곡은 한 번만. 겹침은 주제가가 아니라 곡 id로 막�
   assert.deepEqual(only, { artist: "가수", artistIs: "artist", meta: { work: "작품", year: 2020, season: "SPRING", slot: "OP1" }, title: "같은 곡", audioUrl: "https://a/7a.ogg", thumbnail: "https://i/l", sourceUrl: "https://animethemes.moe/anime/work", platform: "animethemes", sourceKey: "at:7" });
 });
 
-test("가수는 공연자만 relevance 순서로. 없으면 작품 이름. 로마자 제목이 없으면 원어 제목", async () => {
+test("가수는 공연자만 relevance 순서로, 같은 이름은 한 번만. 없으면 작품 이름. 로마자 제목이 없으면 원어 제목", async () => {
   const staff = [
     { role: "Composition", relevance: 1, artist: { name: { main: "작곡가" } } },
     { role: "Performance", relevance: 2, artist: { name: { main: "둘째" } } },
     { role: "Performance", relevance: 1, artist: { name: { main: "첫째" } } },
+    { role: "Performance", relevance: 3, artist: { name: { main: "첫째" } } },
   ];
   serve(() => shuffled([theme(1, "곡", [video("NONE", "https://a/1.ogg")], { song: { id: 1, title: { romaji: null, native: "曲" }, staff } }), theme(2, "곡2", [video("NONE", "https://a/2.ogg")], { song: { id: 2, title: { romaji: "곡2" }, staff: [] } })]));
   const got = await animethemes(source({ themeType: "OP", yearFrom: 2000 }));

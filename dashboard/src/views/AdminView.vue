@@ -20,7 +20,7 @@
       <!-- 탭. 카드가 늘어나 한 화면에 다 두면 찾기 어렵다.
            v-if가 아니라 v-show인 이유: 로그 뷰어의 누적 로그와 스크롤 위치가 탭을 오갈 때 날아가면 안 된다. -->
       <div class="admin-page" v-show="tab === 'status'">
-        <BotStatus v-if="status && statusDone" v-model:query="statusQuery" :status="status" :updated-at="statusAt" :stale="statusStale" @open-logs="setTab('logs')" @open-db="setTab('db')" />
+        <BotStatus v-if="status && statusDone" v-model:query="statusQuery" :status="status" :updated-at="statusAt" :stale="statusStale" @open-logs="setTab('logs')" @open-db="setTab('db')" @open-connection="openConnection" />
         <PageError v-else-if="!loading && !status" icon="cloud_off" :text="T.failed.status" class="min-h-96" />
         <!-- 봇 상태를 처음 읽는 동안: 요약 카드와 연결 카드의 뼈대(나머지 탭은 기다리지 않고 바로 연다) -->
         <div v-else-if="statusShown" class="flex flex-col gap-(--gap-in)" role="progressbar" :aria-label="text.common.loading">
@@ -96,8 +96,10 @@
       <!-- 설정: 봇 운영자, 운영 설정값(다른 탭에 둔 그룹은 빼고), 설정 표시, 연령 제한 콘텐츠, 디스코드 명령 -->
       <div class="admin-page" v-show="tab === 'settings'">
         <ConfigOperators v-if="opened.has('settings')" class="mb-(--gap-in)" />
+        <ConfigConnection v-if="opened.has('settings')" class="mb-(--gap-in)" />
         <ConfigTunables v-if="opened.has('settings')" :groups="groupsIn('settings')" tab="settings" :can-restart="status?.env.launcher ?? false">
           <!-- 로그인 기기 접속 지역 데이터의 버전, 업데이트 -->
+          <template v-if="LOG_LANGUAGES.length > 1" #in-language><ConfigLogLanguage class="mt-4" :can-restart="status?.env.launcher ?? false" /></template>
           <template #in-geoip><ConfigGeoip class="mt-4" /></template>
         </ConfigTunables>
         <ConfigVisibility v-if="opened.has('settings')" class="mt-(--gap-in)" />
@@ -105,9 +107,9 @@
         <ConfigCommands v-if="opened.has('settings')" class="mt-(--gap-in)" />
       </div>
 
-      <!-- 유튜브: 운영 설정값의 유튜브, SponsorBlock 그룹 -->
-      <div class="admin-page" v-show="tab === 'youtube'">
-        <ConfigTunables v-if="opened.has('youtube')" :groups="groupsIn('youtube')" tab="youtube" :can-restart="status?.env.launcher ?? false" />
+      <!-- 재생: 운영 설정값의 대기열 및 나가기, 오디오 캐시, 유튜브, SponsorBlock, 재생 스트림 그룹 -->
+      <div class="admin-page" v-show="tab === 'playback'">
+        <ConfigTunables v-if="opened.has('playback')" :groups="groupsIn('playback')" tab="playback" :can-restart="status?.env.launcher ?? false" />
       </div>
 
       <!-- 업데이트: 외부 도구(yt-dlp)의 버전, 업데이트, 외부 프로그램 이전 버전 삭제 -->
@@ -121,15 +123,7 @@
       <div class="admin-page" v-show="tab === 'age'">
         <ConfigTunables v-if="opened.has('age')" :groups="groupsIn('age')" tab="age" :can-restart="status?.env.launcher ?? false">
           <!-- 유튜브 쿠키는 쿠키 출처가 파일일 때만 쓸모가 있다. 쿠키 출처 항목에 선택한 값(저장 전 포함)을 따른다. 값은 쓰기 전용이라 여기로 내려오지 않는다 -->
-          <!-- 쿠키 출처를 저장했는데 POToken 서버 사용이 꺼져 있으면 켜기를 권하고, 누르면 유튜브 탭의 그 항목으로 이동해 강조한다 -->
-          <template #in-ageyoutube
-            ><NoticeBox v-if="potokenHint" variant="note" tone="info" icon="key">
-              <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
-                ><span class="flex-1 min-w-0">{{ text.bgutil.ageHint }}</span
-                ><BaseButton variant="ghost" size="sm" class="-my-1.5" @click="goPotoken">{{ text.bgutil.ageHintAction }}</BaseButton></span
-              > </NoticeBox
-            ><ConfigCookies v-if="cookieFile" class="mt-4"
-          /></template>
+          <template #in-ageyoutube><ConfigCookies v-if="cookieFile" class="mt-4" /></template>
         </ConfigTunables>
       </div>
 
@@ -177,8 +171,6 @@ import { goUp, pushDown } from "../utils/up-nav.ts";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import axios from "axios";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
-import BaseButton from "../components/BaseButton.vue";
-import NoticeBox from "../components/NoticeBox.vue";
 import Icon from "../components/BaseIcon.vue";
 import BotStatus from "../components/BotStatus.vue";
 import BotInfo from "../components/BotInfo.vue";
@@ -193,15 +185,18 @@ import SaveDock from "../components/SaveDock.vue";
 import { revertAll, saveAll, saveTargets, tabAfterFailure } from "../composables/save-targets.ts";
 import { askRestart } from "../composables/bot-restart.ts";
 import { groupsIn } from "../../../src/rules/tunables.ts";
-import { draft as tunableDraft, saved as tunableSaved } from "../composables/tunables.ts";
+import { draft as tunableDraft } from "../composables/tunables.ts";
 import { ringWhenShown } from "../utils/focus-ring.ts";
 import ConfigGeoip from "../components/ConfigGeoip.vue";
+import ConfigLogLanguage from "../components/ConfigLogLanguage.vue";
+import { LOG_LANGUAGES } from "../../../src/infra/log/language.ts";
 import type YtdlpPanel from "../components/ConfigYtdlp.vue";
 import type ToolVersionsPanel from "../components/ConfigToolVersions.vue";
 import type BgutilPanel from "../components/ConfigBgutil.vue";
 import type { VendorReply } from "../../../src/dashboard/contract/admin.ts";
 import type { BgutilCardStatus } from "../../../src/sources/bgutil/status-types.ts";
 import type { RestartReason } from "../composables/bot-restart.ts";
+import { autoplayOn, loadAutoplaySwitch } from "../composables/autoplay-switch.ts";
 import { ageContent, loadAgeContent } from "../composables/age-content.ts";
 import { loadPanelPrefs } from "../composables/advanced-settings.ts";
 import type DbBrowserPanel from "../components/DbBrowser.vue";
@@ -230,7 +225,7 @@ type Tab = { id: string; label: string; icon: IconName; group: "status" | "confi
 const ALL_TABS = computed<Tab[]>(() => [
   { id: "status", label: T.tabs.status, icon: "smart_toy", group: "status" },
   { id: "settings", label: T.tabs.settings, icon: "tune", group: "config" },
-  { id: "youtube", label: T.tabs.youtube, icon: "smart_display", group: "config" },
+  { id: "playback", label: T.tabs.playback, icon: "play_circle", group: "config" },
   { id: "keys", label: T.tabs.keys, icon: "key", group: "config" },
   { id: "age", label: T.tabs.age, icon: "no_adult_content", group: "config" },
   // id를 "status"로 못 쓴다. 맨 위 "봇 상태" 탭이 이미 쓰고 있다
@@ -247,7 +242,9 @@ const ALL_TABS = computed<Tab[]>(() => [
   { id: "info", label: T.tabs.info, icon: "info", group: "dev" },
   { id: "dev", label: T.tabs.dev, icon: "build", group: "dev" },
 ]);
-const TABS = computed(() => ALL_TABS.value.filter((t) => (t.id !== "age" || ageContent.value.enabled) && (t.id !== "dev" || devOptions.value)));
+const TABS = computed(() => ALL_TABS.value.filter((t) => (t.id !== "age" || ageContent.value.enabled) && (t.id !== "ai" || aiTabShown.value) && (t.id !== "dev" || devOptions.value)));
+// AI 보조는 자동재생에서만 쓴다. 자동재생을 꺼도 저장하지 않은 편집이 남아 있으면 저장하거나 되돌릴 수 있게 남긴다
+const aiTabShown = computed(() => autoplayOn.value || targets.value.some((one) => one.tab === "ai" && one.dirty.value));
 // 저장 바: 고친 편집기를 탭 순서대로 저장한다. 하나가 실패하면 멈추고 그 탭으로 이동한다.
 // 지금 탭에 문제가 있으면 이동하지 않는다(setTab은 지금 탭을 받으면 상세를 닫는다)
 const targets = computed(() => [...saveTargets]);
@@ -295,8 +292,6 @@ async function restartQuestion(): Promise<[RestartReason, BgutilCardStatus | nul
 
 // 연령 제한 탭의 쿠키 카드를 표시할지: 쿠키 출처 항목에 선택한 값이 파일인가
 const cookieFile = computed(() => (tunableDraft.value.COOKIES_SOURCE ?? "").trim().toLowerCase() === "file");
-// 쿠키로 연 연령 제한 영상은 POToken이 없으면 저화질 영상 포맷 하나만 나온다(오디오 전용 포맷이 없다). 저장된 값으로 판단한다
-const potokenHint = computed(() => Boolean(tunableSaved.value.COOKIES_SOURCE) && tunableSaved.value.BGUTIL_ENABLED !== "true");
 // 패널 검색: 팝업이 열려 있는 동안만 목록을 만든다(보이는 탭, 운영 설정값의 표시 조건을 따른다). 고르면 그 탭으로 가서 항목을 표시한다
 const searchList = computed(() => (searchOpen.value ? searchEntries(TABS.value) : []));
 function goSearch(entry: SearchEntry) {
@@ -309,9 +304,10 @@ function goSearch(entry: SearchEntry) {
   // 안쪽 여백이 없는 행(설정 항목)은 표시기를 넓게 띄운다
   if (entry.target) ringWhenShown(entry.target, { offset: "auto" });
 }
-function goPotoken() {
-  setTab("youtube");
-  ringWhenShown('[data-tunable="BGUTIL_ENABLED"]', { offset: 8 });
+// 봇 상태 탭의 토큰 거절 안내에서 접속 정보 카드로
+function openConnection() {
+  setTab("settings");
+  ringWhenShown('[data-search="connection"]', { offset: "auto" });
 }
 const TAB_KEY = "admin:tab";
 const savedTab = readStored(TAB_KEY);
@@ -326,7 +322,7 @@ const tab = computed<string | null>(() => {
   const q = route.query.tab;
   if (typeof q === "string" && TABS.value.some((t) => t.id === q)) return q;
   const byParam = Object.keys(TAB_PARAM).find((id) => route.query[TAB_PARAM[id]]);
-  if (byParam) return byParam;
+  if (byParam && TABS.value.some((t) => t.id === byParam)) return byParam;
   if (isPhone.value) return null;
   return savedTab && TABS.value.some((t) => t.id === savedTab) ? savedTab : "status";
 });
@@ -588,6 +584,7 @@ const ConfigReset = defineAsyncComponent(() => import("../components/ConfigReset
 const ConfigCommands = defineAsyncComponent(() => import("../components/ConfigCommands.vue"));
 const ConfigVisibility = defineAsyncComponent(() => import("../components/ConfigVisibility.vue"));
 const ConfigOperators = defineAsyncComponent(() => import("../components/ConfigOperators.vue"));
+const ConfigConnection = defineAsyncComponent(() => import("../components/ConfigConnection.vue"));
 const ConfigAgeContent = defineAsyncComponent(() => import("../components/ConfigAgeContent.vue"));
 const ConfigAppearance = defineAsyncComponent(() => import("../components/ConfigAppearance.vue"));
 const AppEmojiCard = defineAsyncComponent(() => import("../components/AppEmojiCard.vue"));
@@ -627,6 +624,7 @@ let stopSessionWatch: (() => void) | null = null;
 onMounted(() => {
   void loadPanelPrefs();
   void loadAgeContent();
+  void loadAutoplaySwitch();
   // 첫 진입만은 탭과 무관하게 둘 다 받는다. 상태, 정보 탭의 뼈대가 fetchStatus를 기다린다.
   void fetchStatus();
   void fetchGuilds();

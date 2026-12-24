@@ -14,7 +14,7 @@
  * macOS와 지원하지 않는 아키텍처는 BtbN이 빌드를 제공하지 않아 건너뛴다. PATH의 ffmpeg나 .env의 FFMPEG_PATH를 쓴다.
  * 태그 목록: https://github.com/BtbN/FFmpeg-Builds/releases
  */
-import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env를 읽는다(없으면 만든다)
+import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env와 연결 파일을 읽는다
 import config from "../src/config/index.ts";
 import { toolEnv } from "../src/config/tool-env.ts";
 import { FFMPEG_RELEASE } from "../src/config/vendor-versions.ts";

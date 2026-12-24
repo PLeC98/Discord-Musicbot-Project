@@ -608,3 +608,17 @@ test("기동 초기 레코드를 재생하다 예외를 던지면 끝난 뒤 실
   });
   assert.deepEqual(notes, ["[log] 기동 초기 버퍼 로그 기록 실패(실패 건 파일에서 누락): 2/3건 | 열 수 없음\n"]);
 });
+
+test("holdTerminal: 터미널에 묻는 동안의 줄을 모아 두었다가 놓을 때 차례로 찍는다. 버퍼에는 바로 남고, 상한을 넘으면 오래된 줄부터 버린다", () => {
+  const printed: unknown[] = [];
+  const held = new LogSink({ intercept: false, maxLines: 2, terminal: (rec) => void printed.push(rec.msg) });
+  const release = held.holdTerminal();
+  for (const msg of ["하나", "둘", "셋"]) held.record({ level: 30, time: 1, msg });
+  assert.deepEqual(printed, []);
+  assert.equal(held.buffer.length, 2);
+  release();
+  assert.deepEqual(printed, ["둘", "셋"]);
+  held.record({ level: 30, time: 1, msg: "넷" });
+  release();
+  assert.deepEqual(printed, ["둘", "셋", "넷"]);
+});

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 운영 설정값(rules/tunables)을 settings.db의 "tunables" 문서에서 꺼내 설정 객체에 올린다.
-// 기동 시 한 번, 저장할 때마다 올린다. 계산은 .env와 같은 loadConfig가 한다(검사, 단위, 다듬기가 하나). 저장하면 설정 객체를 고치고 알린다(config/tunables-changed).
+// 기동 시 한 번, 저장할 때마다 올린다. 계산은 기동과 같은 loadConfig가 한다(검사, 단위, 다듬기가 하나). 저장하면 설정 객체를 고치고 알린다(config/tunables-changed).
 // 다시 시작해야 적용되는 값(restart)은 저장해도 기동 시 값으로 돈다. 저장하자마자 반쯤 적용되는 일(실행하지 않은 POToken 서버를 찾는 따위)이 없게.
 // 도구 카드가 고치는 값(card)은 saveCard만 고친다. 저장 바의 저장(save)은 요청 본문에서 읽지 않고 저장된 값을 이어 쓴다(본문에서 빼는 것으로 삭제하지 못하게).
 
@@ -10,9 +10,10 @@ import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "config" });
 // 설정 객체는 필드마다 덮어쓰므로 받은 이름으로만 읽는다(모듈 맨 위에서 꺼내 두지 않는다)
 import * as root from "../config/index.ts";
+import { configSource } from "../config/connection.ts";
 import { codedError, messageOf } from "../rules/error-kind.ts";
 import { tunablesChanged } from "../config/tunables-changed.ts";
-import { TUNABLES, TUNABLE_KEYS, RETIRED_TUNABLES, RESTART_KEYS, CARD_KEYS, tunable, tunableValue, type TunablesView } from "../rules/tunables.ts";
+import { TUNABLES, TUNABLE_KEYS, RESTART_KEYS, CARD_KEYS, tunable, tunableValue, type TunablesView } from "../rules/tunables.ts";
 import { rule, tuneKeyOf, tuneProblem, type RuleProblem } from "../rules/rule-problem.ts";
 import * as docs from "./settings-docs.ts";
 import { L } from "../infra/log/text.ts";
@@ -48,7 +49,7 @@ const sectionOf = (root: object, path: string) => path.split(".").reduce<Section
 // 계산한 값을 설정 객체에 올린다. 값을 쓰는 곳이 쥔 객체가 바뀌지 않게 영역마다 필드를 덮어쓴다. 문제를 반환한다
 function apply(values: Record<string, string>) {
   const config = root.default;
-  const next = root.loadConfig(process.env, { tunables: values });
+  const next = root.loadConfig(configSource(), { tunables: values });
   for (const path of TUNED_SECTIONS) Object.assign(sectionOf(config, path), sectionOf(next.config, path));
   return next.tuneProblems;
 }
@@ -97,7 +98,7 @@ function save(values: Record<string, unknown>, revision: number): TunablesView {
   const general = Object.fromEntries(Object.entries(values).filter(([key]) => !CARD_KEYS.has(key)));
   const before = shape(docs.read(DOC).data);
   const saved = { ...shape(general), ...cardPart(before) };
-  const problems = [...shapeProblems(general), ...about(root.loadConfig(process.env, { tunables: saved }).tuneProblems, (key) => !CARD_KEYS.has(key)), ...lockedProblems(before, saved)];
+  const problems = [...shapeProblems(general), ...about(root.loadConfig(configSource(), { tunables: saved }).tuneProblems, (key) => !CARD_KEYS.has(key)), ...lockedProblems(before, saved)];
   if (problems.length) throw invalidError(problems);
   const next = docs.write(DOC, saved, revision);
   use(saved);
@@ -117,7 +118,7 @@ function saveCard(changes: Record<string, string | null>, expect: Record<string,
   const moved = Object.entries(expect).filter(([key, value]) => (now[key] ?? "") !== value);
   if (moved.length) throw codedError("CARD_CONFLICT", L.config.toolCardConflict({ names: moved.map(([key]) => key).join(", ") }));
   const saved = shape({ ...now, ...changes });
-  const problems = about(root.loadConfig(process.env, { tunables: saved }).tuneProblems, (key) => key in changes);
+  const problems = about(root.loadConfig(configSource(), { tunables: saved }).tuneProblems, (key) => key in changes);
   if (problems.length) throw invalidError(problems);
   const next = docs.write(DOC, saved, doc.revision);
   use(saved);
@@ -131,14 +132,14 @@ function lockedProblems(before: Record<string, string>, after: Record<string, st
 
 // 모르는 이름, 문자열이 아닌 값의 문제
 function shapeProblems(values: Record<string, unknown>): RuleProblem[] {
-  const unknown = Object.keys(values).filter((key) => !TUNABLE_KEYS.has(key) && !RETIRED_TUNABLES.has(key));
+  const unknown = Object.keys(values).filter((key) => !TUNABLE_KEYS.has(key));
   const wrongType = Object.entries(values).filter(([, value]) => typeof value !== "string" && value !== null);
   return [...unknown.map((key) => rule("tune-unknown-key", { key })), ...wrongType.map(([key]) => rule("tune-not-text", { key }))];
 }
 
 /** 문서 전체의 검사(불러오기: 모르는 이름, 문자열이 아닌 값, .env와 같은 값 검사) */
 function problemsOf(values: Record<string, unknown>): RuleProblem[] {
-  return [...shapeProblems(values), ...root.loadConfig(process.env, { tunables: shape(values) }).tuneProblems];
+  return [...shapeProblems(values), ...root.loadConfig(configSource(), { tunables: shape(values) }).tuneProblems];
 }
 
 // 저장한 값을 설정 객체에 올리고 알린다(다시 시작해야 적용되는 값은 기동 시 값으로)

@@ -59,6 +59,14 @@ test("빌드가 없으면 빌드하라고 알리고, 켜 둔 채 빌드하면 �
   assert.equal((await get("/api/없는-경로")).status, 404, "API는 화면으로 넘기지 않는다");
 });
 
+test("/api, /auth 요청은 빌드 폴더의 파일을 찾지 않는다", async () => {
+  for (const top of ["api", "auth"]) {
+    fs.mkdirSync(path.join(dist, top), { recursive: true });
+    fs.writeFileSync(path.join(dist, top, "file.txt"), "빌드 폴더의 파일");
+    assert.equal((await get(`/${top}/file.txt`)).status, 404, top);
+  }
+});
+
 // 이름에 내용 해시가 붙은 빌드 파일은 1년 동안 다시 확인하지 않고 쓰고, 이름이 고정된 화면(index.html)은 매번 확인한다(새 빌드의 새 이름을 받게)
 test("빌드 파일(assets/)은 오래 캐시하고 화면 껍데기는 매번 확인한다", async () => {
   fs.writeFileSync(path.join(dist, "index.html"), "<!doctype html><title>화면</title>");
@@ -68,6 +76,12 @@ test("빌드 파일(assets/)은 오래 캐시하고 화면 껍데기는 매번 �
   assert.equal(await cacheOf("/assets/font-abc123.woff2"), "public, max-age=31536000, immutable");
   assert.equal(await cacheOf("/"), "no-cache");
   assert.equal(await cacheOf("/servers/123"), "no-cache");
+});
+
+test("첫 설정 화면은 봇이 켜진 뒤에는 열리지 않는다", async () => {
+  fs.writeFileSync(path.join(dist, "setup.html"), "<!doctype html><title>설정</title>");
+  const res = await fetch(`${base}/setup.html`, { redirect: "manual", signal: AbortSignal.timeout(3000) });
+  assert.deepEqual([res.status, res.headers.get("location")], [302, "/"]);
 });
 
 // 빌드할 때 만든 압축본(.br, .gz)이 있으면 받는 쪽이 받을 수 있는 것을 보낸다. 캐시 규칙은 원본과 같다

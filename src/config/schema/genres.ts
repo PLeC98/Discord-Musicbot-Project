@@ -79,7 +79,6 @@ const genres = z.preprocess(
   keyed,
   z.record(z.string(), genre).superRefine((all, ctx) => {
     const ids = Object.keys(all);
-    if (ids.length === 0) ctx.addIssue({ code: "custom", message: "genres-empty" });
     // 장르 선택은 디스코드 선택 메뉴 하나다
     if (ids.length > SELECT_MAX) ctx.addIssue({ code: "custom", message: coded("genres-too-many", { count: ids.length, max: SELECT_MAX }) });
     for (const id of ids) {
@@ -119,7 +118,8 @@ const defaults = z.preprocess(
 // 장르가 길이를 덮어쓰면 그 장르의 실제 범위는 기본값 위에 얹은 것이다. 덮어쓰지 않은 장르는 기본값의 검사가 본다
 const genresFile = z.preprocess(
   plain,
-  z.object({ genres, defaults }).superRefine((file, ctx) => {
+  // enabled를 끄면 장르는 그대로 두고 자동재생만 쓰지 않는다. 없으면 켜짐
+  z.object({ enabled: present((v) => typeof v === "boolean", "genres-enabled"), genres, defaults }).superRefine((file, ctx) => {
     const base = plain(file.defaults);
     for (const [id, genre] of Object.entries(plain(file.genres))) {
       const own = plain(genre);

@@ -23,6 +23,7 @@ const aiDefault: Record<string, unknown> = {
   },
   model: "gemma3n:e2b",
   params: {},
+  prices: {},
   extra: "",
   hideModels: ["*aqa*", "babbage-002", "davinci-002", "*o1*", "*o3*", "*o4*", "gpt-3.5*", "*gpt-4*", "*omni-moderation*", "*gemini-1.5*", "*gemini-2.5*", "*sora*", "*veo*", "*dall-e*", "*whisper*", "*embedding*", "*image*", "*banana*", "*audio*", "*lyria*", "*transcribe*", "*robotics*", "*translate*", "*deep-research*", "*gpt-live*", "*tts*", "*gpt-realtime*", "*antigravity*", "*computer-use*", "*search-api*", "*customtools*", "spicy-mayo", "*gemini-omni*"],
   promptNames: [],

@@ -8,7 +8,9 @@ import assert from "node:assert/strict";
 import type { GuildTextBasedChannel, VoiceBasedChannel } from "discord.js";
 import type { Player } from "../../src/player/player.ts";
 import * as h from "../helpers/player-harness.ts";
-import { useDefaultDocuments } from "../helpers/config-docs.ts";
+import { useDefaultDocuments, useDocument } from "../helpers/config-docs.ts";
+import * as playerEvents from "../../src/player/events.ts";
+import { youtube } from "../helpers/tracks.ts";
 
 useDefaultDocuments();
 beforeEach(() => h.reset());
@@ -70,6 +72,33 @@ test("멈춤을 풀 때는 위치를 쓰지 않는다(재생 중에는 주기 �
     p.pause.setUser(false);
     assert.equal(h.calls.positions, 0);
   } finally {
+    h.dispose(p);
+  }
+});
+
+test("운영자가 자동재생을 끄면 켜 둔 자동재생을 끝내고, 틀고 있었으면 채널에 한 번 알린다. 꺼진 동안에는 켜지지도 복원되지도 않는다", () => {
+  const notices: string[] = [];
+  playerEvents.on("notice", (_player, code) => void notices.push(code));
+  const p = h.makePlayer();
+  p.autoplay = "pop";
+  p.currentTrack = youtube("a");
+  p.queue = [youtube("b", { autoplay: true }), youtube("c")];
+  useDocument("genres", { enabled: false, genres: {} });
+  try {
+    p.endAutoplay();
+    p.endAutoplay();
+    assert.equal(p.autoplay, "off");
+    assert.deepEqual(
+      p.queue.map((t) => t.title),
+      ["곡 c"],
+    );
+    assert.deepEqual(notices, ["autoplay-unavailable"]);
+    p.setAutoplay("pop");
+    assert.equal(p.autoplay, "off");
+    p.restoreSettings({ loop: "off", autoplay: "pop", userPaused: false });
+    assert.equal(p.autoplay, "off");
+  } finally {
+    useDefaultDocuments();
     h.dispose(p);
   }
 });

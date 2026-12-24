@@ -372,9 +372,10 @@ async function autoplayBlocked(actor: Actor) {
   return permission ? fail(permission) : null;
 }
 
-// 켤 장르를 쓸 수 없으면 거절 결과를 반환한다(없는 장르, 키가 빠진 장르). 끄기는 null이다
+// 켤 장르를 쓸 수 없으면 거절 결과를 반환한다(자동재생을 쓸 수 없음, 없는 장르, 키가 빠진 장르). 끄기는 null이다
 function genreRefusal(genre: Autoplay) {
   if (!autoplayGenre(genre)) return null;
+  if (!genreConfig.autoplayReady()) return fail("autoplay-unavailable");
   if (!genreConfig.genres().genres[genre]) return fail("unknown-genre", { genre });
   const missing = genreConfig.unusableGenre(genre);
   return missing ? fail("genre-unusable", { genre: genreConfig.labelOf(genre), keys: missing.join(", ") }) : null;

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 로그 파일 보기(/api/admin/logs/files, /file, /file/download). 운영자만 쓴다. 형식은 contract/log-files, 읽기는 log-file-reader.
-// 파일 이름은 목록의 이름만 받는다(경로를 받지 않는다). 파일 로그를 껐으면 목록이 비고 읽기는 log-file-not-found
+// 파일 이름은 목록의 이름만 받는다(경로를 받지 않는다). 파일 로그를 껐어도 남아 있는 파일은 보여 준다
 
 import path from "path";
 import { Readable } from "stream";
@@ -41,9 +41,8 @@ function filterOf(req: Request): LogFilter {
   };
 }
 
-/** 읽을 파일(파일 로그를 껐거나 없는 이름이면 null) */
+/** 읽을 파일(없는 이름이면 null) */
 async function targetOf(req: Request) {
-  if (!config.logging.fileEnabled) return null;
   return resolveLogFile(config.logging.file, textOf(req.query.name), intOf(req.query.since));
 }
 
@@ -59,18 +58,17 @@ function watchLeave(req: Request, res: Response) {
 }
 
 logFilesRouter.get("/files", async (req, res) => {
-  const enabled = config.logging.fileEnabled;
   const { left, stop } = watchLeave(req, res);
-  const files = enabled ? await listLogFiles(config.logging.file, stop) : [];
+  const files = await listLogFiles(config.logging.file, stop);
   if (left()) return;
-  res.json({ enabled, files } satisfies LogFileList);
+  res.json({ enabled: config.logging.fileEnabled, files } satisfies LogFileList);
 });
 
 logFilesRouter.get("/file", async (req, res) => {
   const limit = Math.min(Math.max(intOf(req.query.limit) ?? FILE_PAGE_LINES, 1), FILE_PAGE_MAX);
   const { left, stop } = watchLeave(req, res);
   const query = { before: intOf(req.query.before), after: intOf(req.query.after), at: intOf(req.query.at), limit, filter: filterOf(req) };
-  const page = config.logging.fileEnabled ? await readNamedLogPage(config.logging.file, textOf(req.query.name), intOf(req.query.since), query, stop) : null;
+  const page = await readNamedLogPage(config.logging.file, textOf(req.query.name), intOf(req.query.since), query, stop);
   if (left()) return;
   if (!page) return sendProblem(res, "log-file-not-found");
   res.json(page satisfies FilePage);

@@ -57,10 +57,10 @@ const docOf = (json: unknown): Doc => {
 };
 const later = (a: number | null | undefined, b: number | null | undefined) => (typeof a !== "number" ? (b ?? null) : typeof b !== "number" ? a : Math.max(a, b));
 
-/** 현재 파일에서 사본으로 옮길 것: 개인 청취 기록 설정과 기록 보관 기간(정하지 않았으면 없다), 보관 기간 정리가 그 앞을 지운 경계 */
-type Kept = { listening: Listening; retention?: unknown; agreedAt?: unknown; keptSince?: unknown };
+/** 현재 파일에서 사본으로 옮길 것: 개인 청취 기록 설정(켜거나 끈 적이 없으면 없다)과 기록 보관 기간(정하지 않았으면 없다), 보관 기간 정리가 그 앞을 지운 경계, 켜라는 안내 기록 */
+type Kept = { listening?: Listening; offer?: unknown; retention?: unknown; agreedAt?: unknown; keptSince?: unknown };
 
-// 현재 파일의 개인 청취 기록 설정과 보관 기간. 파일이 없으면 빈 목록, 읽을 수 없으면 null
+// 현재 파일에서 기록 설정이나 안내 기록이 있는 사람마다 옮길 것. 파일이 없으면 빈 목록, 읽을 수 없으면 null
 function currentListening(file: string): Map<string, Kept> | null {
   if (!fs.existsSync(file)) return new Map();
   try {
@@ -71,7 +71,8 @@ function currentListening(file: string): Map<string, Kept> | null {
       const out = new Map<string, Kept>();
       for (const row of rows) {
         const doc = docOf(row.data_json);
-        if (doc.listening && typeof doc.listening === "object") out.set(row.user_id, { listening: doc.listening, retention: doc.listeningRetention, agreedAt: doc.listeningAgreedAt, keptSince: doc.listeningKeptSince });
+        const listening = doc.listening && typeof doc.listening === "object" ? doc.listening : undefined;
+        if (listening || doc.listeningOffer !== undefined) out.set(row.user_id, { listening, offer: doc.listeningOffer, retention: doc.listeningRetention, agreedAt: doc.listeningAgreedAt, keptSince: doc.listeningKeptSince });
       }
       return out;
     } finally {
@@ -83,7 +84,6 @@ function currentListening(file: string): Map<string, Kept> | null {
   }
 }
 
-// 현재 파일의 기록 설정을 사본에 옮긴다. 현재 파일에 기록 설정이 없는 사람은 사본에서 켜져 있어도 사용 중지로 바꾼다(사본의 동의가 되살아나지 않게). 그렇게 중지한 사람 수
 // 사본에서 계정을 지운 사람의 행을 지운다(사본이 담은 때가 삭제 요청보다 앞일 때만). 지운 수
 function dropErased(staged: string, erasedAt: (userId: string) => number | null, copyAt: number): number {
   const db = new Database(staged, { fileMustExist: true });
@@ -103,31 +103,40 @@ function dropErased(staged: string, erasedAt: (userId: string) => number | null,
   }
 }
 
+// 사본의 문서에 현재 기록 설정(now)과 그에 딸린 값을 옮긴다
+function keepSetting(doc: Doc, now: Listening, { retention, agreedAt, keptSince }: Kept) {
+  // 만 14세 확인도 현재 값을 쓴다(동의는 현재 파일이 정본이다)
+  if (agreedAt === undefined) delete doc.listeningAgreedAt;
+  else doc.listeningAgreedAt = agreedAt;
+  // 보관 기간은 현재 값(백업의 더 긴 기간 때문에 되살아난 오래된 기록이 남지 않게)
+  if (retention === undefined) delete doc.listeningRetention;
+  else doc.listeningRetention = retention;
+  // 정리 경계는 늦은 쪽(listening.db는 현재 경계까지 이미 지웠다. 백업의 이른 경계를 쓰면 작년 비교가 빠진다)
+  const boundary = later(typeof keptSince === "number" ? keptSince : null, typeof doc.listeningKeptSince === "number" ? doc.listeningKeptSince : null);
+  if (boundary === null) delete doc.listeningKeptSince;
+  else doc.listeningKeptSince = boundary;
+  // 비공개 세션도 지금 값(백업의 것이 되살아나 기록이 빠지지 않게)
+  doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt), ...(typeof now.incognitoUntil === "number" ? { incognitoUntil: now.incognitoUntil } : {}) };
+}
+
+// 현재 파일의 기록 설정과 안내 기록을 사본에 옮긴다. 현재 파일에 기록 설정이 없는 사람은 사본에서 켜져 있어도 사용 중지로 바꾼다(사본의 동의가 되살아나지 않게). 그렇게 중지한 사람 수
 function keepListening(staged: string, current: Map<string, Kept>): number {
   const db = new Database(staged, { fileMustExist: true });
   try {
     return db.transaction(() => {
       const read = db.prepare("SELECT data_json FROM user_settings WHERE user_id = ?").pluck();
       const write = db.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data_json = excluded.data_json");
-      for (const [userId, { listening: now, retention, agreedAt, keptSince }] of current) {
+      for (const [userId, kept] of current) {
         const doc = docOf(read.get(userId));
-        // 만 14세 확인도 현재 값을 쓴다(동의는 현재 파일이 정본이다)
-        if (agreedAt === undefined) delete doc.listeningAgreedAt;
-        else doc.listeningAgreedAt = agreedAt;
-        // 보관 기간은 현재 값(백업의 더 긴 기간 때문에 되살아난 오래된 기록이 남지 않게)
-        if (retention === undefined) delete doc.listeningRetention;
-        else doc.listeningRetention = retention;
-        // 정리 경계는 늦은 쪽(listening.db는 현재 경계까지 이미 지웠다. 백업의 이른 경계를 쓰면 작년 비교가 빠진다)
-        const kept = later(typeof keptSince === "number" ? keptSince : null, typeof doc.listeningKeptSince === "number" ? doc.listeningKeptSince : null);
-        if (kept === null) delete doc.listeningKeptSince;
-        else doc.listeningKeptSince = kept;
-        // 비공개 세션도 지금 값(백업의 것이 되살아나 기록이 빠지지 않게)
-        doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt), ...(typeof now.incognitoUntil === "number" ? { incognitoUntil: now.incognitoUntil } : {}) };
+        // 안내 기록도 현재 값(백업 뒤에 거절한 사람에게 다시 안내하지 않게). 현재 파일에 기록도 설정도 없는 사람은 백업의 것을 그대로 둔다
+        if (kept.offer === undefined) delete doc.listeningOffer;
+        else doc.listeningOffer = kept.offer;
+        if (kept.listening) keepSetting(doc, kept.listening, kept);
         write.run(userId, JSON.stringify(doc));
       }
       let paused = 0;
       for (const row of db.prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>) {
-        if (current.has(row.user_id)) continue;
+        if (current.get(row.user_id)?.listening) continue;
         const doc = docOf(row.data_json);
         if (!doc.listening || typeof doc.listening !== "object" || doc.listening.on !== true) continue;
         doc.listening = { on: false, deletedAt: typeof doc.listening.deletedAt === "number" ? doc.listening.deletedAt : null };
@@ -160,7 +169,7 @@ function pauseAll(staged: string) {
 }
 
 /**
- * 예약한 사본(users.restore.db)이 있으면 현재 파일의 개인 청취 기록 설정과 보관 기간을 옮긴 뒤 교체한다(나머지는 사본의 것). 기동 때 users.db를 열기 전에 호출한다.
+ * 예약한 사본(users.restore.db)이 있으면 현재 파일의 개인 청취 기록 설정, 보관 기간, 켜라는 안내 기록을 옮긴 뒤 교체한다(나머지는 사본의 것). 기동 때 users.db를 열기 전에 호출한다.
  * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 현재 파일을 읽지 못해 모든 사람의 개인 기록을 사용 중지로 두었다, paused: 현재 파일에 기록 설정이 없어 사용 중지로 넣은 사람 수, erased: 계정을 지운 사람이라 사본에서 뺀 수 }, 사본이 없으면 null.
  * 계정 삭제 기록을 읽지 못하거나 지금 SECRETS_KEY로 맞출 수 없는 묘비가 있으면 교체하지 않고 멈춘다.
  * 구조 버전이 맞지 않으면 교체하지 않고 멈춘다(현재 파일을 지우지 않는다, 사본은 남는다)
@@ -199,7 +208,7 @@ function applyStagedUsers(dir: string): { kept: number; unreadable: boolean; pau
   } catch (error) {
     throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbApplyFailed({ error: (error as Error).message }), { cause: error }), { dbFile: "users.db" });
   }
-  return { kept: listening?.size ?? 0, unreadable: listening === null, paused, erased };
+  return { kept: [...(listening?.values() ?? [])].filter((one) => one.listening).length, unreadable: listening === null, paused, erased };
 }
 
 export { usersDb, applyStagedUsers, STAGED_USERS };

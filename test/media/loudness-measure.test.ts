@@ -101,7 +101,7 @@ function seed(key: string, durationSec = 0.6) {
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   const file = audioCache.getFilePath(key);
   fs.writeFileSync(file, "x".repeat(100));
-  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, duration_sec, downloaded_at, created_at) VALUES (?, 'cached', ?, 100, ?, 1, 0)").run(key, file, durationSec);
+  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, duration_sec, downloaded_at, created_at) VALUES (?, 'cached', 100, ?, 1, 0)").run(key, durationSec);
 }
 
 beforeEach(() => {
@@ -255,7 +255,7 @@ test("실제 ffmpeg: 자체 테스트를 통과하고, 테스트용 사인파 �
   const file = audioCache.getFilePath(key);
   const made = spawnSync(ffmpegPath(), ["-hide_banner", "-y", "-f", "lavfi", "-i", "sine=f=1000:d=3:sample_rate=48000,volume=0.8,pan=stereo|c0=c0|c1=c0", "-c:a", "libopus", "-b:a", "128k", "-f", "ogg", file]);
   if (made.status !== 0) return t.skip("ffmpeg로 Opus를 만들 수 없음");
-  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, duration_sec, downloaded_at, created_at) VALUES (?, 'cached', ?, ?, 3, 1, 0)").run(key, file, fs.statSync(file).size);
+  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, duration_sec, downloaded_at, created_at) VALUES (?, 'cached', ?, 3, 1, 0)").run(key, fs.statSync(file).size);
   const queue = new MeasureQueue();
   const done = new Promise<string>((resolve) => queue.onMeasured(resolve));
   queue.request(key);

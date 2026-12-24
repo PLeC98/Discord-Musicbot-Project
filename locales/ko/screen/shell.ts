@@ -54,6 +54,15 @@ const incognito = {
   ended: "비공개 세션을 끝냈어요. 지금부터 다시 기록해요.",
   failed: "비공개 세션 설정을 바꾸지 못했어요.",
 };
+/** 청취 기록을 켜라는 안내(계정 메뉴의 배너와 닫을 때의 창). dot: 프로필 이미지의 점을 읽어 주는 말, days: 닫은 뒤 다시 안내하기까지의 날수 */
+const listeningOffer = {
+  banner: "내 리캡 사용을 위해서는 청취 기록 동의가 필요해요",
+  dot: "청취 기록 동의 안내",
+  closeTitle: "청취 기록 안내를 닫을까요?",
+  closeBody: (days: number) => `언제든지 설정에서 청취 기록을 켤 수 있어요.\n닫기를 고르면 ${days}일 뒤에 다시 안내해요.`,
+  decline: "다시 알리지 않기",
+  failed: "청취 기록 안내를 닫지 못했어요.",
+};
 const logout = "로그아웃";
 const logoutFailed = "로그아웃하지 못했어요.";
 /** 계정이 바뀐 탭의 버튼 */
@@ -127,6 +136,7 @@ export {
   learnMore,
   sourceCode,
   incognito,
+  listeningOffer,
   logout,
   logoutFailed,
   reload,

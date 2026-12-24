@@ -15,12 +15,13 @@ import { reorderPrompts } from "./config-folds.ts";
 import { useConfigFile } from "./config-file.ts";
 import { useSaveTarget } from "./save-targets.ts";
 import { notify, notifyDone, notifyProblem } from "./toasts.ts";
+import { downloadText } from "../utils/download.ts";
 import { promptFile, parsePromptFile } from "../utils/prompt-file.ts";
 import { useDragReorder } from "./drag-reorder.ts";
 import { vertexChatUrl } from "../../../src/rules/vertex-url.ts";
 import { AI_ROLES, hasListMark, promptProblems, type PromptSection } from "../../../src/config/schema/ai-prompt.ts";
 import { LINE_NAMES, formatDuration as lineDuration, parseFormat, renderNodes } from "../../../src/rules/line-format.ts";
-import { AI_KEY_ORDER, aiProblems, aiSwitchedOff, lineFormatProblems } from "../../../src/config/schema/ai.ts";
+import { AI_KEY_ORDER, aiProblems, aiSwitchedOff, lineFormatProblems, type OwnPrice, type OwnPrices } from "../../../src/config/schema/ai.ts";
 import { extraLineProblems } from "../../../src/rules/ai-extra.ts";
 import { ruleLine } from "../utils/rule-line.ts";
 import type { ModelField, ModelGroup, RefreshResult } from "../../../src/config/ai-model-types.ts";
@@ -47,6 +48,7 @@ export type Draft = Record<string, unknown> & {
   project?: string;
   extra?: string;
   hideModels?: string[];
+  prices?: OwnPrices | null;
   retryStatus?: number[] | null;
   // 수 필드. 비우면 null(서버의 기본값을 쓴다). 손으로 고친 파일에는 글자로 적힌 수가 있을 수 있다
   timeoutMs?: number | string | null;
@@ -110,12 +112,19 @@ function copy(textValue: unknown) {
   });
 }
 
+// 모델 필드를 아직 모를 때. 가격은 안다고 보아 입력란을 띄우지 않는다
+const NO_FIELDS = (): AiFields => ({ known: false, profiled: false, priced: true, fields: [], groups: [], models: [] });
+
 // ── 상태 ─────────────────────────────────────────────────────────────────────
 function editorState() {
   return {
     draft: ref<Draft>({ provider: "off" }),
     // 모델이 받는 필드. 서버가 프로필(config/ai-models)을 보고 알려 준다
-    fieldInfo: ref<AiFields>({ known: false, profiled: false, fields: [], groups: [], models: [] }),
+    fieldInfo: ref<AiFields>(NO_FIELDS()),
+    // 가격을 모르는 모델인가. 모델이 정해지고 그 모델의 필드를 읽었을 때 정한다(가격을 지우는 동안 입력란이 사라지지 않게, 입력값이 바뀌어도 다시 정하지 않는다)
+    priceNeeded: ref(false),
+    // 프로바이더를 바꾸고 모델 목록을 기다리는 중. 그동안 모델 칸에는 이전 프로바이더의 모델이 남아 있다
+    modelPending: ref(false),
     showAdvanced: ref(false),
     showHide: ref(false),
     refreshing: ref(false),
@@ -188,7 +197,7 @@ function providerView(s: State) {
   const providerOptions = computed<Option[]>(() => [...ungrouped.value.filter((one) => one.value !== "off").map((one) => ({ value: one.value, label: one.label })), ...grouped.value.flatMap((g) => g.items.map((one) => ({ value: one.value, label: one.label, group: g.name })))]);
   // 프로바이더를 선택했는지(모델 말고 나머지 필드를 쓸 수 있는지). 실제로 켜졌는지는 aiOn
   const on = computed(() => !!draft.value.provider && draft.value.provider !== "off");
-  // 켜고 끄기 스위치. 파일에 enabled가 없으면 provider로 판단한다(옛 파일: off면 꺼짐)
+  // 켜고 끄는 스위치. 저장된 설정에 enabled가 없으면 봇과 마찬가지로 provider로 판단한다(off면 꺼짐)
   const aiOn = computed({
     get: () => draft.value.enabled ?? on.value,
     set: (v: boolean) => (draft.value.enabled = v),
@@ -212,7 +221,7 @@ function providerView(s: State) {
   // 붙여넣기 전에 알려 준다. 엉뚱한 것을 저장해 두고 나중에 401만 보는 것보다 낫다
   const looksLikeAccount = computed(() => {
     const textValue = keyInput.value.trim();
-    if (!textValue.startsWith("{")) return true; // 경로로 적는 옛 방식도 받는다
+    if (!textValue) return true;
     try {
       const one = JSON.parse(textValue);
       return !!(one?.client_email && one?.private_key);
@@ -320,6 +329,27 @@ function paramsView(s: State) {
     { deep: true },
   );
   return { numberParam, listParam, onJson, modelName, hintOf, showIfOk, paramGroups, paramLimits, cleanParams, enumOptions, enumValue, enumPick };
+}
+
+// 직접 입력한 가격. 선택한 프로바이더, 모델의 것만 보여 주고 고친다
+const ownPrice = (draft: Draft): OwnPrice => draft.prices?.[draft.provider ?? ""]?.[draft.model ?? ""] ?? {};
+function priceView(s: State, spec: Ref<AiState["providers"][number] | null>) {
+  const { draft, priceNeeded, modelPending } = s;
+  const price = computed(() => ownPrice(draft.value));
+  // 주소를 직접 입력하면(custom) 가격표에 있을 수 없어 가격 입력란을 늘 보인다
+  const priceShown = computed(() => !!spec.value?.editable || priceNeeded.value);
+  const priceLocked = computed(() => modelPending.value || !draft.value.model);
+  /** 값 하나를 바꾼다. 셋 다 비면 그 모델을 빼고, 남은 모델이 없으면 그 프로바이더도 뺀다 */
+  function setPrice(key: keyof OwnPrice, value: number | null) {
+    const { provider, model, prices } = draft.value;
+    if (!provider || !model) return;
+    const { [model]: _old, ...others } = prices?.[provider] ?? {};
+    const next = Object.fromEntries(Object.entries({ ...price.value, [key]: value }).filter(([, v]) => v != null));
+    const models = Object.keys(next).length ? { ...others, [model]: next } : others;
+    const { [provider]: _models, ...rest } = prices ?? {};
+    draft.value.prices = Object.keys(models).length ? { ...rest, [provider]: models } : rest;
+  }
+  return { price, priceShown, priceLocked, setPrice };
 }
 
 // 고급 설정(요청, 재시도)
@@ -437,10 +467,7 @@ function promptView(s: State) {
       listCfg.value.lineFormat,
       sections.value.map((one) => ({ role: one.role, name: one.name, text: one.text })),
     );
-    const url = URL.createObjectURL(new Blob([body], { type: "application/json" }));
-    Object.assign(document.createElement("a"), { href: url, download: name }).click();
-    // 클릭이 다운로드를 시작한 뒤에 해제한다
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadText(name, body);
   }
   async function importPrompt(file: File) {
     const got = parsePromptFile(await file.text());
@@ -513,13 +540,12 @@ function exchange(s: State, cleanParams: Ref<Record<string, Record<string, unkno
   const aiRequestDraft = () => ({ ...payload.value, prompt: promptPayload.value });
   function apply(data: Record<string, unknown>) {
     const { list, prompt: _prompt, promptNames, params: saved, ...rest } = data || {};
-    draft.value = { provider: "off", extra: "", hideModels: [], location: "", project: "", ...rest };
+    draft.value = { provider: "off", extra: "", hideModels: [], prices: {}, location: "", project: "", ...rest };
     allParams.value = { ...((saved as Record<string, Record<string, unknown>> | undefined) || {}) };
     // 설정에 저장돼 있는 모델도 사람이 선택한 것이다. 시작 직후에도 기억이 비지 않게 둔다
     rememberModel(draft.value.provider, draft.value.model);
     inner.picking = draft.value.model || "";
     params.value = { ...(allParams.value[inner.picking] || {}) };
-    // list의 옛 필드(길이를 모르는 후보)는 읽지 않아 저장하면 빠진다. 길이 표시는 줄 형식 안의 {{#if-exist}}가 정한다
     listCfg.value = { lineFormat: String((list as Partial<ListCfg> | undefined)?.lineFormat ?? "") };
     inner.names = Array.isArray(promptNames) ? promptNames.map(String) : [];
     sections.value.forEach((one, i) => (one.name = inner.names[i] || ""));
@@ -575,21 +601,30 @@ type Exchange = ReturnType<typeof exchange>;
 
 // 서버에서 읽기: 모델 필드, 키 상태와 기본값, 요청 미리보기
 function serverReads(s: State, io: Exchange) {
-  const { draft, fieldInfo, params, allParams, jsonText, jsonBad, keyPresence, keyStates, providers, pingText, defaults, settingDefaults, shown, inner } = s;
+  const { draft, fieldInfo, priceNeeded, modelPending, params, allParams, jsonText, jsonBad, keyPresence, keyStates, providers, pingText, defaults, settingDefaults, shown, inner } = s;
   // 읽기는 고치는 대로 다시 요청한다. 늦게 온 앞 요청의 응답이 새 응답을 덮지 않게 순서를 맞춘다
   let fieldsSeq = 0;
+  // 읽어 둔 필드가 선택한 모델의 것일 때만 가격을 아는지 판단한다
+  let readFor = "";
+  const keyOf = (provider = "", model = "") => `${provider}/${model}`;
+  function settlePrice() {
+    if (modelPending.value || readFor !== keyOf(draft.value.provider, draft.value.model)) return;
+    priceNeeded.value = Boolean(draft.value.model) && (!fieldInfo.value.priced || Object.keys(ownPrice(draft.value)).length > 0);
+  }
   async function loadFields() {
     const seq = ++fieldsSeq;
     const provider = draft.value.provider;
     const model = draft.value.model;
     if (!provider || provider === "off") {
-      fieldInfo.value = { known: false, profiled: false, fields: [], groups: [], models: [] };
+      fieldInfo.value = NO_FIELDS();
       return;
     }
     try {
       const { data } = await axios.get<AiFields>("/api/admin/ai/fields", { params: { provider, model: model || "" } });
       if (seq !== fieldsSeq) return;
       fieldInfo.value = data;
+      readFor = keyOf(provider, model);
+      settlePrice();
       if (model !== inner.picking) {
         inner.picking = model ?? "";
         params.value = { ...(allParams.value[inner.picking] || {}) };
@@ -598,7 +633,8 @@ function serverReads(s: State, io: Exchange) {
       }
     } catch (error) {
       if (seq !== fieldsSeq) return;
-      fieldInfo.value = { known: false, profiled: false, fields: [], groups: [], models: [] };
+      fieldInfo.value = NO_FIELDS();
+      priceNeeded.value = false;
       io.loadError.value = problemText(error, T.failed.fields);
     }
   }
@@ -632,7 +668,7 @@ function serverReads(s: State, io: Exchange) {
     () => loadFields(),
     { immediate: true },
   );
-  return { loadFields, fetchState, openPreview };
+  return { loadFields, settlePrice, fetchState, openPreview };
 }
 
 // ── 판정 테스트: 보기 곡이 아니라 진짜 곡으로 테스트한다. 링크 조회는 아무것도 보내지 않고 판정 요청만 실제로 보낸다 ──
@@ -741,15 +777,18 @@ type Judge = ReturnType<typeof judgeTest>;
 
 // 모델 목록(무료 확인), 프로바이더, 모델 선택
 function modelList(s: State, io: Exchange, reads: ReturnType<typeof serverReads>, on: Ref<boolean>) {
-  const { draft, models, manualModel, tested, keyInput, loadingModels, showRaw, refreshing } = s;
-  // 불러온 모델 목록을 반영한다. 목록을 불러왔으면 드롭다운으로 돌아가고(못 불러왔을 때만 직접 입력하게 한다),
-  // 현재 값이 이 프로바이더의 목록에 없으면 기억해 둔 것으로 되돌린다
+  const { draft, models, manualModel, tested, keyInput, loadingModels, showRaw, refreshing, priceNeeded, modelPending } = s;
+  // 불러온 모델 목록을 반영한다. 목록을 불러왔으면 드롭다운으로 돌아간다(못 불러왔을 때는 직접 입력).
+  // 프로바이더를 바꿨을 때만 모델을 다시 고른다(그 프로바이더에서 마지막에 고른 것, 없으면 목록의 첫 모델).
+  // 그 밖에는 목록에 없는 모델도 그대로 두고 직접 입력으로 보여 준다(목록을 주지 않는 서버, 숨긴 모델)
   function takeModels(list: string[]) {
     models.value = list;
-    manualModel.value = !list.length;
-    if (list.includes(draft.value.model ?? "")) return;
-    const remembered = rememberedModels()[draft.value.provider ?? ""];
-    draft.value.model = list.includes(remembered) ? remembered : list[0] || "";
+    const current = draft.value.model ?? "";
+    const kept = !modelPending.value && current !== "";
+    manualModel.value = !list.length || (kept && !list.includes(current));
+    if (kept || list.includes(current)) return;
+    const remembered = rememberedModels()[draft.value.provider ?? ""] ?? "";
+    draft.value.model = !list.length || list.includes(remembered) ? remembered : list[0];
   }
   // 무료 테스트의 결과 영역
   function modelsTested(got: ModelsCheck): Tested {
@@ -774,18 +813,25 @@ function modelList(s: State, io: Exchange, reads: ReturnType<typeof serverReads>
       loadingModels.value = false;
     }
   }
-  function onProvider() {
+  let providerSeq = 0;
+  async function onProvider() {
+    const seq = ++providerSeq;
+    priceNeeded.value = false;
     models.value = [];
     tested.value = null;
     keyInput.value = "";
     manualModel.value = false;
     // baseUrl은 custom 전용이다. 다른 것을 선택했다고 입력해 둔 주소를 삭제하지 않는다
     if (!on.value) return;
-    void loadModels({ quiet: true }); // 선택하면 알아서 불러온다. 무료라 누르게 할 이유가 없다
+    modelPending.value = true;
+    await loadModels({ quiet: true }); // 선택하면 알아서 불러온다. 무료라 누르게 할 이유가 없다
+    if (seq !== providerSeq) return;
+    modelPending.value = false;
+    reads.settlePrice();
   }
   function pickProvider(value: OptionValue) {
     draft.value.provider = String(value);
-    onProvider();
+    void onProvider();
   }
   function pickModel(value: OptionValue) {
     draft.value.model = String(value);
@@ -906,7 +952,7 @@ function createAiEditor() {
       if (changed && provider.on.value) void list.loadModels({ quiet: true });
     });
   });
-  return { ...CONSTS, ...s, ...provider, ...paramsPart, ...advancedView(s), ...promptView(s), ...tokenCount(s), ...io, ...reads, ...judge, ...list, ...paidPart };
+  return { ...CONSTS, ...s, ...provider, ...paramsPart, ...priceView(s, provider.spec), ...advancedView(s), ...promptView(s), ...tokenCount(s), ...io, ...reads, ...judge, ...list, ...paidPart };
 }
 
 type AiEditor = ReturnType<typeof createAiEditor>;

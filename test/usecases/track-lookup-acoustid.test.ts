@@ -80,7 +80,7 @@ function cache(key: string) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, "opus");
   audioCache.recordDownloadStart(key, { title: key, duration: 200 });
-  audioCache.recordDownloadComplete(key, file, 4, { title: key }, { durationSec: 200 });
+  audioCache.recordDownloadComplete(key, 4, { title: key }, { durationSec: 200 });
 }
 
 async function settled() {

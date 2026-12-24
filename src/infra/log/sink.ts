@@ -142,6 +142,7 @@ class LogSink {
   isTTY: boolean;
   useColor: boolean;
   terminal: (rec: LogRecord) => void;
+  held: LogRecord[] | null;
   notice: (line: string) => unknown;
   _destFailures: ReturnType<typeof repeatingFailure>;
 
@@ -151,6 +152,8 @@ class LogSink {
     this.notice = notice;
     this._destFailures = repeatingFailure({ error: (line) => notice(`[log] ${renderLogText(line)}\n`), info: (line) => notice(`[log] ${renderLogText(line)}\n`) }, L.log.destinationWrite());
     this.terminal = terminal ?? ((rec) => this._renderTerminal(rec));
+    // 터미널에 물어보는 동안 모아 두는 레코드(holdTerminal). 모으지 않으면 null
+    this.held = null;
     // 터미널에만 적용하는 하한. 파일, 대시보드는 레코드가 오는 대로 다 받는다.
     // 조사 중 debug를 켜도 터미널은 조용하게 둘 수 있어야 한다.
     this.consoleLevel = 0;
@@ -194,7 +197,10 @@ class LogSink {
   // facade와 브리지가 공통으로 호출하는 진입점.
   record(rec: LogRecord) {
     const safe = this._safe(rec);
-    if (safe.level >= this.consoleLevel) this.terminal(safe);
+    if (safe.level >= this.consoleLevel) {
+      if (!this.held) this.terminal(safe);
+      else if (this.held.push(safe) > this.maxLines) this.held.shift();
+    }
 
     const entry = this._toWire(safe);
     if (safe.level >= LEVELS.warn) this._keepProblem(entry);
@@ -233,6 +239,19 @@ class LogSink {
       if (failed) this._destFailures.fail(L.log.destinationLost({ error: messageOf(failed).split("\n")[0] }));
       else this._destFailures.ok();
     }
+  }
+
+  /** 터미널 출력을 모아 둔다(묻는 화면이 로그 줄에 끊기지 않게). 반환하는 함수를 호출하거나 프로세스가 끝날 때 모아 둔 것을 찍는다. 파일과 화면에는 그대로 간다 */
+  holdTerminal(): () => void {
+    this.held ??= [];
+    const release = () => {
+      process.off("exit", release);
+      const held = this.held ?? [];
+      this.held = null;
+      for (const rec of held) this.terminal(rec);
+    };
+    process.once("exit", release);
+    return release;
   }
 
   // destination 등록. 첫 등록에 한해 그 이전 레코드를 재생한다(위 earlyRecords 설명).

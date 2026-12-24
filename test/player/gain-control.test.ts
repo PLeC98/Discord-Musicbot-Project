@@ -23,7 +23,7 @@ const near = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) < eps;
 const info = (key: string, more: Partial<TapInfo> = {}): TapInfo => ({ key, continued: false, startMs: 0, lengthSec: null, downloadMatches: false, ...more });
 
 function cached(key: string, integrated: number, peakP99 = -10) {
-  store.db().prepare("INSERT OR REPLACE INTO audio_cache (audio_key, status, file_path, file_size_bytes, duration_sec, downloaded_at, created_at) VALUES (?, 'cached', ?, 1000, 200, 1, 0)").run(key, `/cache/${key}.opus`);
+  store.db().prepare("INSERT OR REPLACE INTO audio_cache (audio_key, status, file_size_bytes, duration_sec, downloaded_at, created_at) VALUES (?, 'cached', 1000, 200, 1, 0)").run(key);
   loudness.recordFile(key, { integrated, truePeak: peakP99 + 1, peakP99 }, { sizeBytes: 1000, durationSec: 200, audioVersion: null });
 }
 

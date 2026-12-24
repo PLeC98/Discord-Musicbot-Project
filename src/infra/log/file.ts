@@ -309,5 +309,33 @@ function createFileDestination({ file, maxBytes, maxAgeDays, totalBytes, notice 
   return { write, close, path: file };
 }
 
-export { createFileDestination, backupPath, nextBackupPath, rotatedFilesOf, stampOf, stripAnsi, stamp, LINE_MAX };
+/** 파일이 하나라도 남아 있는가(파일 로그를 껐어도 이전에 쓴 것이 보관 기간 동안 남는다) */
+const hasLogFiles = (file: string): boolean => fs.existsSync(file) || rotatedFilesOf(file).length > 0;
+
+/**
+ * 파일 로그를 끈 동안의 정리. 새로 쓰지는 않고, 이전에 쓴 파일을 보관 일수와 전체 크기 기준으로 지운다(시작할 때와 tidyMs마다).
+ * 현재 파일도 이름에 시각을 붙여 떼어 낸다. 그대로 두면 이름에 시각이 없어 지워지지 않는다
+ */
+function startFileCleanup({ file, maxAgeDays, totalBytes, notice = (line: string) => process.stderr.write(line), now = Date.now, tidyMs = TIDY_MS }: Omit<FileOptions, "maxBytes" | "retryMs">): { close: () => void } {
+  const failures = repeatingFailure({ error: (line) => notice(`[logFile] ${renderLogText(line)}\n`), info: (line) => notice(`[logFile] ${renderLogText(line)}\n`) }, L.log.fileLog({ file }));
+  const clean = () => {
+    let size = 0;
+    try {
+      const stat = fs.statSync(file, { throwIfNoEntry: false });
+      size = stat?.size ?? 0;
+      if (stat) fs.renameSync(file, nextBackupPath(file, fs.existsSync, stat.mtime));
+      size = 0;
+      failures.ok();
+    } catch (err) {
+      failures.fail(`${renderLogText(L.log.rotateFailed())}: ${messageOf(err)}`);
+    }
+    pruneRotated({ file, size, maxAgeDays, totalBytes, now: now(), notice });
+  };
+  clean();
+  const timer = setInterval(clean, tidyMs);
+  timer.unref();
+  return { close: () => clearInterval(timer) };
+}
+
+export { createFileDestination, startFileCleanup, hasLogFiles, backupPath, nextBackupPath, rotatedFilesOf, stampOf, stripAnsi, stamp, LINE_MAX };
 export type { FileOptions };

@@ -30,7 +30,7 @@ type LogFile = {
   categories: string[];
   tags: string[];
 };
-/** 파일 목록. 지금 쓰는 파일이 먼저, 떼어 낸 파일은 최근 것부터. enabled가 아니면(파일 로그를 껐다) 비어 있다 */
+/** 파일 목록. 지금 쓰는 파일이 먼저, 떼어 낸 파일은 최근 것부터. enabled: 파일 로그를 쓰는지(껐어도 이전에 쓴 파일은 남아 있을 수 있다) */
 type LogFileList = { enabled: boolean; files: LogFile[] };
 
 /** 파일의 한 줄. offset은 그 줄이 시작하는 바이트 위치(다음 페이지의 커서) */

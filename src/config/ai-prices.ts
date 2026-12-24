@@ -18,6 +18,7 @@ import { codeOf, messageOf } from "../rules/error-kind.ts";
 import { PROVIDER_SPECS } from "./schema/ai-providers.ts";
 import type { AiTokens } from "../dashboard/contract/ai-log.ts";
 import type { RefreshResult } from "./ai-model-types.ts";
+import type { OwnPrices } from "./schema/ai.ts";
 import { L } from "../infra/log/text.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 const log = logger.child({ category: "config" });
@@ -103,6 +104,18 @@ function priceOf(provider: string, model: string, book: PriceBook = load()): Pri
   return book.providers[spec.prices]?.[model] ?? null;
 }
 
+/**
+ * 운영자가 AI 설정에 직접 입력한 그 모델의 값(prices: 프로바이더 → 모델 ID → 값). 캐시 입력을 비웠으면 입력 값.
+ * 입력, 출력 가운데 하나라도 없으면 null. 저장하지 않은 초안도 받으므로 형식을 여기서 다시 본다
+ */
+function ownPriceOf(prices: unknown, provider: string, model: string): Price | null {
+  const one = (prices as OwnPrices | null | undefined)?.[provider]?.[model];
+  const input = num(one?.input);
+  const output = num(one?.output);
+  if (input === null || output === null) return null;
+  return [input, output, num(one?.cached) ?? input];
+}
+
 /** 비용(달러). 캐시에서 읽은 입력은 캐시 값으로, 나머지 입력은 입력 값으로. 값을 모르면 null */
 function costOf(price: Price | 0 | null, tokens: AiTokens | null): number | null {
   if (price === null) return null;
@@ -142,5 +155,5 @@ function write(book: PriceBook) {
   load({ reload: true });
 }
 
-export { SOURCE, load, _setDir, trim, serialize, priceOf, costOf, refresh };
+export { SOURCE, load, _setDir, trim, serialize, priceOf, ownPriceOf, costOf, refresh };
 export type { Price, PriceBook };

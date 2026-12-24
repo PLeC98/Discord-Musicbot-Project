@@ -28,7 +28,7 @@ const missingTitle = "설치에 필요한 프로그램이 없어요.";
 const needs: Record<BgutilNeed, string> = {
   git: "git",
   npm: "npm",
-  folder: "vendor/bgutil 폴더에 쓸 수 없어요. 폴더 권한을 확인해 주세요.",
+  folder: "userdata/vendor/bgutil 폴더에 쓸 수 없어요. 폴더 권한을 확인해 주세요.",
 };
 const missingAfter = "설치한 뒤 재시도해 주세요.";
 /** 버전 고정과 업데이트 확인. 고정하지 않았으면 입력란에 기본 버전을 표시한다 */
@@ -54,9 +54,6 @@ const checkFailed = "업데이트를 확인하지 못했어요.";
 const resolveFailed = "태그를 확인하지 못했어요.";
 const pinFailed = "버전 고정을 저장하지 못했어요.";
 const loadFailed = "bgutil 상태를 불러오지 못했어요.";
-/** 연령 제한 탭: 쿠키 출처를 정했는데 POToken 서버 사용이 꺼져 있다 */
-const ageHint = "POToken 서버 사용이 꺼져 있어요. POToken이 없으면 연령 제한 영상을 저화질 영상으로 다운로드해요.";
-const ageHintAction = "유튜브 탭으로";
 const retryFailed = "bgutil 설치를 시작하지 못했어요.";
 const unreserveFailed = "예약을 취소하지 못했어요.";
 
@@ -70,4 +67,4 @@ const dialog = {
   cannotConfirm: "그래도 다시 시작",
 };
 
-export { title, ageHint, ageHintAction, releases, pin, pinHelp, pinPlaceholder, pinApply, unpin, check, update, latest, differs, install, pinTitle, pinBody, pinConfirm, unpinTitle, unpinBody, unpinConfirm, checkFailed, resolveFailed, pinFailed, installed, notInstalled, serving, use, on, off, installing, queued, reserved, unreserve, restartToApply, restart, installThenRestart, retry, failed, missingTitle, needs, missingAfter, loadFailed, retryFailed, unreserveFailed, dialog };
+export { title, releases, pin, pinHelp, pinPlaceholder, pinApply, unpin, check, update, latest, differs, install, pinTitle, pinBody, pinConfirm, unpinTitle, unpinBody, unpinConfirm, checkFailed, resolveFailed, pinFailed, installed, notInstalled, serving, use, on, off, installing, queued, reserved, unreserve, restartToApply, restart, installThenRestart, retry, failed, missingTitle, needs, missingAfter, loadFailed, retryFailed, unreserveFailed, dialog };

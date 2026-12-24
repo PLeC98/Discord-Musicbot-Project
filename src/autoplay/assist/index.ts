@@ -14,6 +14,7 @@ import * as aiKeys from "../../store/ai-keys.ts";
 import * as googleAuth from "./google-auth.ts";
 import * as tokens from "./tokens.ts";
 import * as models from "../../config/ai-models.ts";
+import { ownPriceOf } from "../../config/ai-prices.ts";
 import * as youtubeSource from "../../sources/youtube/index.ts";
 import logger from "../../infra/log/logger.ts";
 const log = logger.child({ category: "autoplay" });
@@ -646,11 +647,17 @@ type Attempt = { ok: true; verdicts: Array<Verdict | null> } | { ok: false; reas
 // 판정 하나의 상한(totalTimeoutMs)으로 끊었을 때의 원인. 호출 한 번의 시간 초과와 구분한다
 const overTotal = () => ruleError(rule("ai-judge-total-limit"));
 
+/** 리퀘스트 로그에 적을 프로바이더, 모델과 그 모델에 직접 입력한 가격 */
+function pricedModel(one: AiSettings): Pick<Call, "provider" | "model" | "ownPrice"> {
+  const provider = String(one.provider);
+  const model = String(one.model ?? "");
+  return { provider, model, ownPrice: ownPriceOf(one.prices, provider, model) };
+}
+
 /** 리퀘스트 로그에 적을 것: 응답의 토큰, 2xx인데 판정을 읽지 못한 원인 */
-function judgeCall(one: AiSettings, size: number): Pick<Call, "provider" | "model" | "tokensOf" | "explain"> {
+function judgeCall(one: AiSettings, size: number): Pick<Call, "provider" | "model" | "ownPrice" | "tokensOf" | "explain"> {
   return {
-    provider: String(one.provider),
-    model: String(one.model ?? ""),
+    ...pricedModel(one),
     tokensOf: (json) => dialectOf(one).usageOf?.(json as Reply) ?? null,
     explain: (raw) => {
       try {
@@ -909,7 +916,7 @@ async function ping(draft: Draft): Promise<PingCheck> {
   let headers: Record<string, string> = {};
   try {
     headers = headersWith(await dialect.headers(one), extra);
-    const call: Call = { source: "ping", provider: String(one.provider), model: String(one.model ?? ""), tokensOf: (json) => dialect.usageOf?.(json as Reply) ?? null };
+    const call: Call = { source: "ping", ...pricedModel(one), tokensOf: (json) => dialect.usageOf?.(json as Reply) ?? null };
     const { res, text: raw } = await sendLogged(send, call, url, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(Number(one.timeoutMs)) });
     const text = mask(raw);
     const took = Date.now() - started;

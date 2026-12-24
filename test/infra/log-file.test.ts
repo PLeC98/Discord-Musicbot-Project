@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { createFileDestination, backupPath, nextBackupPath, stripAnsi, stamp, LINE_MAX } from "../../src/infra/log/file.ts";
+import { createFileDestination, startFileCleanup, hasLogFiles, backupPath, nextBackupPath, stripAnsi, stamp, LINE_MAX } from "../../src/infra/log/file.ts";
 const dirs: string[] = [];
 after(() => {
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
@@ -166,6 +166,34 @@ test("보관 일수가 지난 떼어 낸 파일은 열 때 지운다(이름의 �
   const dest = createFileDestination({ file, maxBytes: 0, maxAgeDays: 30, totalBytes: 0, now: () => new Date(2026, 11, 3, 9, 0, 0).getTime() });
   dest.close();
   assert.deepEqual(rotated(dir), ["bot-2026-11-20T10-00-00.000.log"]);
+});
+
+test("파일 로그를 끈 동안에도 보관 일수가 지난 파일을 지운다: 현재 파일은 떼어 두었다가 기한이 지나면 지운다", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const dir = tmpdir();
+  const file = path.join(dir, "bot.log");
+  fs.writeFileSync(file, "x\n");
+  const wrote = new Date(2026, 11, 1, 9, 0, 0);
+  fs.utimesSync(file, wrote, wrote);
+  fs.writeFileSync(path.join(dir, "bot-2026-10-01T10-00-00.000.log"), "x\n");
+  let at = new Date(2026, 11, 3, 9, 0, 0).getTime();
+  const cleanup = startFileCleanup({ file, maxAgeDays: 30, totalBytes: 0, now: () => at, tidyMs: 1000 });
+  assert.deepEqual(rotated(dir), ["bot-2026-12-01T09-00-00.000.log"]);
+  assert.equal(fs.existsSync(file), false);
+  assert.equal(hasLogFiles(file), true);
+  at += 29 * 24 * 60 * 60_000;
+  t.mock.timers.tick(1000);
+  assert.deepEqual(rotated(dir), []);
+  assert.equal(hasLogFiles(file), false);
+  cleanup.close();
+});
+
+test("파일 로그를 끈 동안 쓴 파일이 없으면 폴더를 만들지 않고 아무것도 알리지 않는다", () => {
+  const file = path.join(tmpdir(), "logs", "bot.log");
+  const notices: string[] = [];
+  startFileCleanup({ file, maxAgeDays: 30, totalBytes: 100, notice: (line) => notices.push(line) }).close();
+  assert.equal(fs.existsSync(path.dirname(file)), false);
+  assert.deepEqual(notices, []);
 });
 
 test("직렬화 불가(순환 참조)여도 예외를 던지지 않고 메시지는 남긴다", () => {

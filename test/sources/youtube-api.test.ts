@@ -21,13 +21,15 @@ audioCache.initialize();
 
 import { codeOf, messageOf } from "../../src/rules/error-kind.ts";
 import runYtDlp, { useExec, type Exec, type RunYtDlp, type YtDlpFlags, type YtDlpError } from "../../src/sources/ytdlp-spawn.ts";
+import { faultReason } from "../../src/sources/youtube/errors.ts";
+import { asText } from "../../src/infra/log/log-text.ts";
 import { useRecentInfo, recall } from "../../src/sources/youtube/recent-info.ts";
 import { plainText } from "../helpers/notice.ts";
 import { textFor } from "../../src/ui/text/index.ts";
 const KO = textFor("ko");
 
-// yt-dlp가 줄 것. 객체, 글자, 또는 실패(fail: stderr), 경고(warn)
-type Reply = ({ fail?: string; warn?: string } & Record<string, unknown>) | string | null;
+// yt-dlp가 반환할 값. 객체, 문자열, 또는 실패(fail: stderr, exit: 출력 없이 끝난 종료 코드), 경고(warn)
+type Reply = ({ fail?: string; exit?: number; warn?: string } & Record<string, unknown>) | string | null;
 const youtubeSource = await import("../../src/sources/youtube/index.ts");
 const lookup = await import("../../src/sources/lookup.ts");
 const { recheck } = await import("../../src/media/source-recheck.ts");
@@ -45,6 +47,7 @@ before(() => {
   useExec(((url: string, flags: YtDlpFlags = {}) => {
     calls.push({ url, flags });
     const out = respond(url, flags);
+    if (out && typeof out === "object" && out.exit) return Promise.reject(Object.assign(new Error("exit"), { stdout: "", stderr: "", exitCode: out.exit }));
     if (out && typeof out === "object" && out.fail) return Promise.reject(Object.assign(new Error("exit 1"), { stderr: out.fail, exitCode: 1 }));
     return Promise.resolve({ stdout: typeof out === "string" ? out : JSON.stringify(out), stderr: (typeof out === "object" && out?.warn) || "" });
   }) as unknown as Exec);
@@ -202,6 +205,50 @@ test("스트림: 세그먼트 목록으로만 주면 세그먼트 주소의 모�
 
   respond = () => ({ ...video("qqqqqqqqqqq"), url: base, protocol: "http_dash_segments", fragments: fragments(3, (i) => `https://other.test/seg/${i}`) });
   await assert.rejects(youtubeSource.getStream("https://www.youtube.com/watch?v=qqqqqqqqqqq"), /세그먼트 목록의 주소가 알던 형식/);
+});
+
+// 막 끝난 방송: 전체 JSON을 받는 실행은 --break-match-filters에 걸려 101로 끝나고, 필요한 필드만 --print로 받는다
+const endedLive = (id: string, base: string, last = `${base}&sq=5328`) => {
+  const format = { format_id: "140", url: base, acodec: "mp4a.40.2", vcodec: "none" };
+  return (_url: string, flags: YtDlpFlags): Reply => (flags.print ? { info: { ...video(id), url: base, protocol: "http_dash_segments", format_id: "140", live_status: "post_live", is_live: false }, formats: [format], first: `${base}&sq=0`, last } : { exit: 101 });
+};
+
+test("막 끝난 방송: 전체 JSON을 받지 않고 필드만 받아, 곡 정보와 재생 주소가 한 번 받은 것을 나눠 쓴다", async () => {
+  const base = `https://rr1.googlevideo.com/videoplayback?live=1&expire=${Math.floor(Date.now() / 1000) + 21600}`;
+  const url = "https://www.youtube.com/watch?v=ppppppppppp";
+  respond = endedLive("ppppppppppp", base);
+  const info = await youtubeSource.getInfo(url);
+  assert.equal(info?.title, "영상 ppppppppppp");
+  const s = await youtubeSource.getStream(url);
+  assert.deepEqual([s.fragments, s.liveStatus, s.reused], [{ base, count: 5329 }, null, true]);
+  assert.deepEqual(
+    calls.map(({ flags }) => [flags.dumpSingleJson, flags.breakMatchFilters, typeof flags.print, flags.format, flags.noPlaylist]),
+    [
+      [true, "live_status!=?post_live", "undefined", calls[0].flags.format, true],
+      [undefined, undefined, "string", calls[0].flags.format, true],
+    ],
+  );
+
+  const { ran, exec, build } = downloadRig();
+  await youtubeSource.downloadAudio(url, build, exec);
+  assert.deepEqual(
+    ran.map((r) => r.url),
+    [url],
+    "세그먼트 목록이 없는 정보로는 다운로드하지 않는다",
+  );
+});
+
+test("막 끝난 방송: 두 번 받는 사이 다시보기가 다 만들어졌으면 보통 주소로 받고, 끝 주소를 모르는 형식이면 예외를 던진다", async () => {
+  const base = "https://rr1.googlevideo.com/videoplayback?x=1";
+  const url = "https://www.youtube.com/watch?v=ooooooooooo";
+  respond = (_url, flags) => (flags.print ? { info: { ...video("ooooooooooo"), url: base, protocol: "https", live_status: "was_live" }, formats: null, first: null, last: null } : { exit: 101 });
+  const s = await youtubeSource.getStream(url);
+  assert.deepEqual([s.url, s.fragments], [base, null]);
+
+  for (const last of ["https://other.test/seg/9", `${base}&sq=`, `${base}&sq=1x`]) {
+    respond = endedLive("ooooooooooo", base, last);
+    await assert.rejects(youtubeSource.getStream(url), /세그먼트 목록의 주소가 알던 형식/, last);
+  }
 });
 
 test("스트림: 헤더, 앞 광고 시각이 없으면 빈 값", async () => {
@@ -429,6 +476,60 @@ test("다운로드의 낡은 주소 다시 받기는 받다 만 파일을 지우
   assert.equal(ran.length, 2);
   assert.equal(fs.existsSync(path.join(dir, "k.tmp-1-ab.webm.part")), false);
 });
+
+const MEDIA_403 = "ERROR: unable to download video data: HTTP Error 403: Forbidden";
+const refused = (stderr = MEDIA_403) => Object.assign(new Error(stderr), { stderr });
+// 실행마다 넘긴 클라이언트 이름(기본값 시도는 null)
+const clientsOf = (ran: Array<{ flags: YtDlpFlags }>) =>
+  ran.map(
+    (r) =>
+      [r.flags.extractorArgs ?? []]
+        .flat()
+        .find((a) => a.startsWith("youtube:player_client="))
+        ?.split("=")[1] ?? null,
+  );
+async function withOrder(order: string[], run: () => Promise<void>) {
+  playerClients.order = order;
+  playerClients.history.clear();
+  try {
+    await run();
+  } finally {
+    playerClients.order = [];
+    playerClients.history.clear();
+    playerClients.excluded.clear();
+  }
+}
+
+test("다운로드: 미디어 주소가 막히면(403) 같은 클라이언트로 다시 받고, 풀리면 실패로 세지 않는다", () =>
+  withOrder(["visionos", "mweb"], async () => {
+    let n = 0;
+    const { dir, ran, exec, build } = downloadRig(() => (++n < 3 ? refused() : null));
+    fs.writeFileSync(path.join(dir, "k.tmp-1-ab.webm.part"), "half");
+    await youtubeSource.runYtDlp("https://www.youtube.com/watch?v=aaaaaaaaaa1", build, exec);
+    assert.deepEqual(clientsOf(ran), ["visionos", "visionos", "visionos"]);
+    assert.deepEqual(playerClients.history.get("visionos"), ["ok"]);
+    assert.equal(fs.existsSync(path.join(dir, "k.tmp-1-ab.webm.part")), false, "다운로드하다 만 파일을 삭제했다");
+  }));
+
+test("다운로드: 세 번 모두 막히면 실패 한 번으로 세고 다음 클라이언트로 간다", () =>
+  withOrder(["visionos", "mweb"], async () => {
+    let n = 0;
+    const { ran, exec, build } = downloadRig(() => (++n <= 3 ? refused() : null));
+    await youtubeSource.runYtDlp("https://www.youtube.com/watch?v=aaaaaaaaaa2", build, exec);
+    assert.deepEqual(clientsOf(ran), ["visionos", "visionos", "visionos", "mweb"]);
+    assert.deepEqual(playerClients.history.get("visionos"), ["ng"]);
+    assert.equal(asText(faultReason(refused())), "HTTP 403 응답", "로그에 남기는 실패 원인");
+  }));
+
+test("다운로드: 요청 제한(429)과 추출 단계의 403은 같은 클라이언트로 되풀이하지 않는다", () =>
+  withOrder(["visionos", "mweb"], async () => {
+    for (const said of ["ERROR: unable to download video data: HTTP Error 429: Too Many Requests", "ERROR: [youtube] aaaaaaaaaa3: Unable to download API page: HTTP Error 403: Forbidden"]) {
+      let n = 0;
+      const { ran, exec, build } = downloadRig(() => (++n === 1 ? refused(said) : null));
+      await youtubeSource.runYtDlp("https://www.youtube.com/watch?v=aaaaaaaaaa3", build, exec);
+      assert.deepEqual(clientsOf(ran), ["visionos", "mweb"], said);
+    }
+  }));
 
 test("다운로드를 다른 클라이언트로 다시 받기 전에도 받다 만 파일을 지운다", async () => {
   playerClients.order = ["web_embedded", "mweb"];

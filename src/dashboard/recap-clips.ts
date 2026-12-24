@@ -154,10 +154,10 @@ async function cut(itemKey: string, signal?: AbortSignal): Promise<Buffer | null
   let release: (() => void) | null = null;
   try {
     const row = audioCache.lookupByAudioKey(itemKey);
-    if (row?.status !== "cached" || !row.file_path) return null;
+    if (row?.status !== "cached") return null;
     release = audioCache.holdForExport([itemKey]);
     const started = Date.now();
-    const result = await runFfmpeg(argsOf(row.file_path, row.duration_sec ?? 0, gainOf(itemKey)), { ...cutOptions, label: "recap-clip" });
+    const result = await runFfmpeg(argsOf(audioCache.getFilePath(itemKey), row.duration_sec ?? 0, gainOf(itemKey)), { ...cutOptions, label: "recap-clip" });
     if (result.code === 0 && result.output.length) return result.output;
     if (result.timedOut) warnOnce(itemKey, L.dashboard.recapClipTimedOut({ key: itemKey, seconds: cutOptions.timeoutMs / 1000, ms: Date.now() - started }));
     else warnOnce(itemKey, L.dashboard.recapClipFailed({ key: itemKey, error: result.stderr.trim().split("\n").at(-1) || `code ${String(result.code)}` }));

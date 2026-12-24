@@ -20,9 +20,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "postinstall": "node scripts/setup-config.ts",
     "install:ffmpeg": "node scripts/install-ffmpeg.ts",
     "restore-db": "node scripts/restore-db.ts",
+    "setup:bot": "node scripts/setup-bot.ts",
     "typecheck": "tsc -p . && tsc -p test/dashboard/client && pnpm --dir dashboard run typecheck"
   },
   "dependencies": {
@@ -48,6 +48,7 @@
     "pretendard": "catalog:",
     "sharp": "^0.35.6",
     "ua-parser-js": "^2.0.10",
+    "uqr": "^0.1.3",
     "youtubei.js": "18.3.0",
     "zod": "^4.6.7"
   },

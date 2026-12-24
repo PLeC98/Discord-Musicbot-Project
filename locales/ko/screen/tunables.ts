@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 운영자 패널: 일반, 유튜브, 연령 제한, 디스플레이 탭(과 AI 보조 탭의 리퀘스트 로그)의 운영 설정값(필드 목록은 src/rules/tunables.ts)
+// 운영자 패널: 일반, 재생, 연령 제한, 디스플레이 탭(과 AI 보조 탭의 리퀘스트 로그)의 운영 설정값(필드 목록은 src/rules/tunables.ts)
 
 /** 그룹마다 제목, 아이콘, 설명 */
 const groups = {
   operators: { title: "봇 운영자", icon: "admin_panel_settings", desc: "" },
   language: { title: "언어", icon: "translate", desc: "" },
+  links: { title: "링크 및 초대", icon: "link", desc: "" },
+  logs: { title: "로그 설정", icon: "article", desc: "" },
   queue: { title: "대기열 및 나가기", icon: "queue_music", desc: "" },
   look: { title: "디스코드", icon: "forum", desc: "" },
   ytdlp: { title: "yt-dlp", icon: "download", desc: "" },
@@ -19,7 +21,6 @@ const groups = {
   geoip: { title: "로그인 기기 접속 지역", icon: "public", desc: "" },
   dashboard: { title: "대시보드 요청 제한 및 실시간 연결", icon: "dashboard", desc: "" },
   ailog: { title: "기록 설정", icon: "settings", desc: "" },
-  logs: { title: "로그 설정", icon: "settings", desc: "" },
 } as const;
 
 /**
@@ -32,6 +33,7 @@ const fields: Record<string, { label: string; help: string; short?: string }> = 
   LEAVE_DELAY_ALONE_SECONDS: { label: "혼자 남으면 나가기까지(초)", help: "음성 채널에 봇만 남았을 때 나가기까지 기다리는 시간. 상주 모드가 켜져 있으면 이 설정은 적용되지 않아요." },
   EMBED_COLOR: { label: "임베드 색", help: "왼쪽 동그라미를 눌러 선택하거나 #RRGGBB 형식으로 입력해요. 대시보드의 기본 색으로도 써요." },
   WEBSITE: { label: "봇 웹사이트 주소", help: "/invite에 버튼으로 보여요. 비우면 버튼이 표시되지 않아요. http나 https 주소를 넣어 주세요." },
+  SOURCE_REPO_URL: { label: "소스 코드 저장소 주소", help: "코드를 고쳐서 운영한다면 고친 코드를 공개한 저장소 주소를 넣어 주세요(AGPL v3). /license, 새 서버 안내 메시지, 로그인 화면에 보여요.\n대시보드의 설명서 버튼은 GitHub나 GitLab 주소일 때만 보여요." },
   INVITE_COMMAND_ENABLED: { label: "/invite 명령어 사용", help: "봇 초대 링크와 웹사이트를 보여 주는 명령어예요. 끄면 디스코드 명령어 목록에서 빠져요." },
   WELCOME_MESSAGE_ENABLED: { label: "새 서버 안내 메시지", help: "봇이 서버에 처음 들어가면 기본 사용법을 채널에 한 번 올려요." },
   VOICE_PLAYING_PREFIX: { label: "음성 상태: 재생 중 접두어", help: "음성 채널 상태에 곡 이름 앞에 붙여요. 띄어 쓰려면 끝에 공백까지 입력해요. 예: 📻 " },
@@ -43,14 +45,14 @@ const fields: Record<string, { label: string; help: string; short?: string }> = 
   YTDLP_VERSION: { label: "yt-dlp 버전 고정", help: "" },
   BGUTIL_VERSION: { label: "bgutil 버전 고정", help: "" },
   BGUTIL_COMMIT: { label: "bgutil 고정 커밋", help: "" },
-  YTDLP_PLAYER_CLIENTS: { label: "유튜브 클라이언트 순서", help: "쉼표로 구분해 입력해요. 앞에서부터 시도하고 실패하면 뒤로 넘어가요. 비우면 yt-dlp 기본값.\n예: visionos,tv_simply,web_embedded,mweb" },
+  YTDLP_PLAYER_CLIENTS: { label: "유튜브 클라이언트 순서", help: "쉼표로 구분해 입력해요. 앞에서부터 시도하고 실패하면 뒤로 넘어가요. 비우면 yt-dlp 기본값.\n예: visionos,tv_samsung" },
   YTDLP_CLIENT_WINDOW: { label: "최근 몇 번을 보고 판단할지", help: "클라이언트가 막혔는지 볼 때 최근 몇 번의 결과를 볼지." },
   YTDLP_CLIENT_FAILS: { label: "그중 몇 번 실패하면 건너뛸지", help: "위 횟수 가운데 이만큼 실패하면 그 클라이언트를 한동안 건너뛰어요." },
   YTDLP_CLIENT_RETRY_MINUTES: { label: "건너뛴 클라이언트를 다시 테스트하기까지(분)", help: "0이면 봇을 다시 시작하거나 클라이언트 설정을 저장할 때까지 건너뛰어요." },
   YTDLP_LOOKUP_SLOTS: { label: "동시에 곡을 찾는 yt-dlp 수", help: "곡 찾기, 검색, 재생 주소처럼 사용자가 기다리는 작업. 하나가 메모리를 수백 MB 써요(리눅스 노트북에서 약 400MB).\n0이면 메모리 2GB마다 하나(2~8)." },
   YTDLP_BACKGROUND_SLOTS: { label: "동시에 다운로드하거나 미리 받는 yt-dlp 수", help: "캐시 다운로드와 다음 곡 미리 받기. 0이면 메모리 4GB마다 하나(2~4)." },
   COOKIES_SOURCE: { label: "쿠키 출처", help: "쿠키 직접 입력이면 아래 유튜브 쿠키에 입력한 쿠키를, 브라우저면 그 브라우저에서 가져와요.\n브라우저 프로필 등을 지정하려면 기타를 선택하고 yt-dlp 형식으로 입력해요(chrome:Profile 1, firefox::컨테이너)." },
-  BGUTIL_ENABLED: { label: "POToken 서버 사용", help: "설치돼 있을 때 켜면 봇과 함께 POToken 서버를 실행해요. mweb, tv_simply 클라이언트에 필요해요." },
+  BGUTIL_ENABLED: { label: "POToken 서버 사용", help: "설치돼 있을 때 켜면 봇과 함께 POToken 서버를 실행해요. tv_simply 클라이언트에 필요해요." },
   SPONSORBLOCK_ENABLED: { label: "SponsorBlock 사용", help: "끄면 조회와 캐시를 아예 하지 않아요. 상업적으로 쓰면 꺼 두길 권해요(데이터 라이선스가 비상업)." },
   SPONSORBLOCK_CATEGORIES: { label: "기본으로 건너뛸 구간(서버 설정이 없을 때)", help: "" },
   SPONSORBLOCK_API_BASE: { label: "API 주소", help: "미러나 직접 실행한 서버를 쓸 때만 바꿔요." },
@@ -83,6 +85,11 @@ const fields: Record<string, { label: string; help: string; short?: string }> = 
   AI_LOG_MAX_MB: { label: "로그 저장 용량(MB)", help: "넘으면 오래된 로그부터 지워요. 사용량 통계는 지우지 않아요." },
   LOG_LEVEL: { label: "로그 레벨", help: "로그 파일과 대시보드에 남길 가장 낮은 레벨이에요." },
   LOG_CONSOLE_LEVEL: { label: "터미널 표시 로그 레벨", help: "봇을 띄운 터미널에 출력할 가장 낮은 레벨이에요. 로그 레벨보다 낮게 골라도 로그 레벨까지만 보여요." },
+  LOG_FILE_ENABLED: { label: "로그를 파일로 저장", help: "꺼도 이미 저장된 파일은 보관 기간 동안 남고, 봇이 켜질 때의 처음 몇 줄은 저장돼요." },
+  LOG_FILE_MAX_MB: { label: "파일을 나누는 크기(MB)", help: "날짜가 바뀔 때도 나눠요. 0이면 날짜로만 나눠요." },
+  LOG_FILE_DAYS: { label: "로그 파일 보관 기간(일)", help: "0이면 기간으로는 지우지 않아요." },
+  LOG_FILE_TOTAL_MB: { label: "로그 파일 용량 상한(MB)", help: "넘으면 오래된 파일부터 지워요. 0이면 제한 없음." },
+  AUDIT_LOG_DAYS: { label: "감사 기록 보관 기간(일)", help: "운영자의 접속 및 조작 기록이에요. 최소 365일." },
   BOT_LANGUAGE: { label: "봇 기본 언어", help: "서버 언어를 정하지 않은 서버와, 디스코드 앱 언어가 지원 언어에 없는 사용자에게 보이는 언어예요." },
 };
 
@@ -96,6 +103,8 @@ const pickColor = "색 선택";
 const youtubeDoc = "상세 설명";
 /** 쿠키 출처 선택 */
 const cookies = { none: "사용 안 함", file: "쿠키 직접 입력", browsers: "브라우저", otherGroup: "기타 형식", other: "기타(직접 입력)", otherPlaceholder: "예: chrome:Profile 1" };
+/** 터미널 표시 로그 레벨의 빈 값 */
+const sameAsLogLevel = "로그 레벨과 같음";
 /** 카드 안의 박스(rules/tunables의 box) */
 const boxes = {
   recheck: { title: "원본 다시 확인(일)", help: "캐시로 튼 곡의 원본이 바뀌거나 사라졌는지 출처마다 이 간격으로 다시 확인해요. 0이면 확인하지 않아요." },
@@ -144,4 +153,4 @@ const operators = {
   loadFailed: "봇 운영자를 불러오지 못했어요.",
 };
 
-export { operators, groups, fields, boxes, title, visibility, defaultWith, restartTip, pending, restartBadge, pickColor, youtubeDoc, cookies, on, off, savedDone, savedRestart, saveFailed, problemLine, loadFailed };
+export { operators, groups, fields, boxes, title, visibility, defaultWith, restartTip, pending, restartBadge, pickColor, youtubeDoc, cookies, sameAsLogLevel, on, off, savedDone, savedRestart, saveFailed, problemLine, loadFailed };

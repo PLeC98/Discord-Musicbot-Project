@@ -12,8 +12,6 @@ const file = path.join(dir, "bot.log");
 const T0 = 1_760_000_000_000;
 fs.writeFileSync(file, Array.from({ length: 20 }, (_, i) => JSON.stringify({ time: T0 + i * 1000, level: i % 2 ? 30 : 50, msg: `줄 ${i}`, category: i % 4 ? "player" : "youtube" }) + "\n").join(""));
 process.env.OWNER_ID = "owner";
-process.env.LOG_FILE = file;
-process.env.LOG_FILE_ENABLED = "true";
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -24,6 +22,7 @@ const { listenForFetch, baseUrl } = await import("../helpers/listen.ts");
 const { fake } = await import("../helpers/fake.ts");
 const { default: config } = await import("../../src/config/index.ts");
 const { logFilesRouter } = await import("../../src/dashboard/routes/log-files.ts");
+config.logging.file = file;
 
 let user = "owner";
 const app = express();
@@ -86,11 +85,13 @@ test("운영자가 아니면 막힌다", async () => {
   }
 });
 
-test("파일 로그를 끄면 목록이 비고 읽기는 없음", async () => {
+test("파일 로그를 껐어도 남아 있는 파일은 목록에 나오고 읽힌다", async () => {
   config.logging.fileEnabled = false;
   try {
-    assert.deepEqual(await (await fetch(`${base}/files`)).json(), { enabled: false, files: [] });
-    assert.equal((await fetch(`${base}/file?name=bot.log`)).status, 404);
+    const list = (await (await fetch(`${base}/files`)).json()) as { enabled: boolean; files: { name: string }[] };
+    assert.equal(list.enabled, false);
+    assert.ok(list.files.some((one) => one.name === "bot.log"));
+    assert.equal((await fetch(`${base}/file?name=bot.log`)).status, 200);
   } finally {
     config.logging.fileEnabled = true;
   }

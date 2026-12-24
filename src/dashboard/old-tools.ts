@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PROJECT } from "../infra/project-paths.ts";
-import { pathHolder, treeSize } from "../infra/folder-guard.ts";
+import { treeSize } from "../infra/folder-guard.ts";
 import { cleanupFfmpeg, previewFfmpegCleanup, type CleanupOptions, type CleanupPreview, type CleanupResult, type KeptReason } from "../media/ffmpeg/cleanup.ts";
 import { resolvedPath } from "../media/ffmpeg/path.ts";
 import { cleanupBgutil, previewBgutilCleanup } from "../sources/bgutil/cleanup.ts";
@@ -28,8 +28,6 @@ type Deps = {
   ytdlpDir: string;
   ffmpegDir: string;
   bgutilDir: string;
-  legacyDir: string;
-  legacyBgutilDir: string;
   ffmpegPath(): string | null;
   bgutilInUse(): string | null;
   pathEnv?: string;
@@ -42,15 +40,9 @@ const REAL: Deps = {
   },
   ffmpegDir: PROJECT.ffmpeg,
   bgutilDir: PROJECT.bgutil,
-  legacyDir: PROJECT.legacyBin,
-  legacyBgutilDir: PROJECT.legacyBgutil,
   ffmpegPath: resolvedPath,
   bgutilInUse: () => bgutilBundle()?.entry ?? null,
 };
-
-/** 예전 설치가 vendor/bin에 둔 이름(옛 ffmpeg 실행 파일과 그 기록, yt-dlp 폴더) */
-const LEGACY_NAMES = new Set(["ffmpeg", "ffmpeg.exe", ".ffmpeg-version.json", "yt-dlp"]);
-const TRASH = /^\.trash-/;
 
 const unique = <T>(items: T[]) => [...new Set(items)];
 const keptOf = (reason: KeptReason): OldToolKept => (reason === "rename-failed" ? "failed" : reason);
@@ -142,80 +134,12 @@ async function removeVersioned(d: Deps, v: Versioned, go?: () => void): Promise<
   return { ...view(v.tool, { versions: unique(done.removed.flatMap((r) => (r.release ? [r.release] : []))), bytes: done.removed.reduce((sum, r) => sum + r.bytes, 0), kept }), deferred: false };
 }
 
-// ── 예전 설치 위치(vendor/bin의 정해 둔 이름, vendor/bgutil-ytdlp-pot-provider 폴더) ──
-
-/** 삭제할 경로와 남기는 사유. 없으면 null. vendor/bin 자체가 링크면 따라가지 않는다(옛 bgutil 폴더도 링크면 건너뛴다) */
-function legacyPlan(d: Deps, inUse: string): { paths: string[]; kept: OldToolKept[] } | null {
-  const held = pathHolder(inUse, d.pathEnv);
-  const bin = lstatOf(d.legacyDir);
-  const bgutil = lstatOf(d.legacyBgutilDir);
-  if (!bin && !bgutil) return null;
-  // vendor/bin은 정해 둔 이름만, 옛 bgutil 체크아웃은 폴더째 삭제한다
-  const candidates = [
-    ...(bin?.isDirectory()
-      ? fs
-          .readdirSync(d.legacyDir)
-          .filter((name) => LEGACY_NAMES.has(name) || TRASH.test(name))
-          .map((name) => path.join(d.legacyDir, name))
-      : []),
-    ...(bgutil?.isDirectory() ? [d.legacyBgutilDir] : []),
-  ];
-  const paths = candidates.filter((p) => !held(p));
-  const kept: OldToolKept[] = [...(bin?.isSymbolicLink() || bgutil?.isSymbolicLink() ? (["link"] as const) : []), ...(paths.length < candidates.length ? (["in-use"] as const) : [])];
-  return { paths, kept };
-}
-
-function lstatOf(p: string): fs.Stats | null {
-  try {
-    return fs.lstatSync(p);
-  } catch {
-    return null;
-  }
-}
-
-async function previewLegacy(d: Deps): Promise<OldToolView> {
-  const used = d.ffmpegPath();
-  // ffmpeg를 정하기 전이면 FFMPEG_PATH가 이 안을 가리키는지 모른다
-  if (!used) return view("legacy", fs.existsSync(d.legacyDir) || fs.existsSync(d.legacyBgutilDir) ? { kept: ["starting"] } : {});
-  const plan = legacyPlan(d, used);
-  if (!plan) return view("legacy");
-  let bytes = 0;
-  for (const p of plan.paths) bytes += await treeSize(p);
-  return view("legacy", { bytes, kept: plan.kept });
-}
-
-async function removeLegacy(d: Deps, go?: () => void): Promise<OldToolDone> {
-  const before = await previewLegacy(d);
-  const used = d.ffmpegPath();
-  const plan = used ? legacyPlan(d, used) : null;
-  if (!plan || plan.paths.length === 0) return { ...before, deferred: false };
-  go?.();
-  let bytes = 0;
-  const kept = [...plan.kept];
-  for (const from of plan.paths) {
-    const name = path.basename(from);
-    const trash = TRASH.test(name) ? from : path.join(path.dirname(from), `.trash-${name}-${process.pid}-${Date.now()}`);
-    try {
-      if (trash !== from) await fs.promises.rename(from, trash);
-      const size = await treeSize(trash);
-      await fs.promises.rm(trash, { recursive: true, force: true, maxRetries: 2 });
-      bytes += size;
-    } catch (error) {
-      log.warn(L.dashboard.oldToolRemoveFailed({ tool: TOOL_TEXT.legacy, error: messageWithCode(error) }));
-      kept.push("failed");
-    }
-  }
-  // vendor/bin에 모르는 이름이 남았으면 폴더를 남긴다
-  if (fs.existsSync(d.legacyDir) && fs.readdirSync(d.legacyDir).length === 0) await fs.promises.rmdir(d.legacyDir).catch(() => undefined);
-  return { ...view("legacy", { bytes, kept: unique(kept) }), deferred: false };
-}
-
 // ── 전체 ──
 
 /** 카드에 보이는 것. 삭제할 것이나 남기는 사유가 있는 도구만 담는다 */
 async function previewOldTools(d: Deps = REAL): Promise<OldToolView[]> {
   const v = versioned(d);
-  return [await previewYtdlp(d), await previewVersioned(d, v.ffmpeg), await previewVersioned(d, v.bgutil), await previewLegacy(d)].filter(worth);
+  return [await previewYtdlp(d), await previewVersioned(d, v.ffmpeg), await previewVersioned(d, v.bgutil)].filter(worth);
 }
 
 /**
@@ -225,14 +149,14 @@ async function previewOldTools(d: Deps = REAL): Promise<OldToolView[]> {
  */
 async function removeOldTools(go?: () => void, d: Deps = REAL, only?: OldTool): Promise<OldToolDone[]> {
   const v = versioned(d);
-  const steps: Record<OldTool, () => Promise<OldToolDone>> = { ytdlp: () => removeYtdlp(d, go), ffmpeg: () => removeVersioned(d, v.ffmpeg, go), bgutil: () => removeVersioned(d, v.bgutil, go), legacy: () => removeLegacy(d, go) };
+  const steps: Record<OldTool, () => Promise<OldToolDone>> = { ytdlp: () => removeYtdlp(d, go), ffmpeg: () => removeVersioned(d, v.ffmpeg, go), bgutil: () => removeVersioned(d, v.bgutil, go) };
   const done: OldToolDone[] = [];
   for (const tool of OLD_TOOLS) if (!only || only === tool) done.push(await steps[tool]());
   return done.filter((t) => worth(t) || t.deferred);
 }
 
-const KEPT_TEXT: Record<OldToolKept, LogText> = { "in-use": L.dashboard.oldToolKeptInUse(), starting: L.dashboard.oldToolKeptStarting(), broken: L.dashboard.oldToolKeptBroken(), "only-build": L.dashboard.oldToolKeptOnlyBuild(), link: L.dashboard.oldToolKeptLink(), busy: L.dashboard.oldToolKeptBusy(), failed: L.dashboard.oldToolKeptFailed() };
-const TOOL_TEXT: Record<OldTool, string | LogText> = { ytdlp: "yt-dlp", ffmpeg: "ffmpeg", bgutil: "bgutil", legacy: L.dashboard.oldToolLegacy() };
+const KEPT_TEXT: Record<OldToolKept, LogText> = { "in-use": L.dashboard.oldToolKeptInUse(), starting: L.dashboard.oldToolKeptStarting(), broken: L.dashboard.oldToolKeptBroken(), "only-build": L.dashboard.oldToolKeptOnlyBuild(), busy: L.dashboard.oldToolKeptBusy(), failed: L.dashboard.oldToolKeptFailed() };
+const TOOL_TEXT: Record<OldTool, string> = { ytdlp: "yt-dlp", ffmpeg: "ffmpeg", bgutil: "bgutil" };
 const MB = (bytes: number) => Math.round(bytes / 1024 / 1024);
 
 /** 삭제 결과의 로그 한 줄: 도구마다 삭제한 버전과 크기, 남긴 것과 그 사유 */

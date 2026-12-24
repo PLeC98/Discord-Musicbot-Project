@@ -35,6 +35,8 @@
         </span>
         <!-- 언어: 쓸 수 있는 언어 중에서 고른다(그 언어로 쓴 이름) -->
         <SingleSelect v-else-if="one.kind === 'language'" :model-value="draft[one.key] || one.def" :options="languageOptions" @update:model-value="pickLanguage(one, String($event))" />
+        <!-- 고를 값이 정해진 항목(로그 레벨) -->
+        <SingleSelect v-else-if="choices[one.key]" :model-value="draft[one.key] || choices[one.key]!.def" :options="choices[one.key]!.options" @update:model-value="draft[one.key] = String($event) === choices[one.key]!.def ? '' : String($event)" />
         <!-- 글(음성 상태 문구)은 디스코드에 그대로 보여 이모지 버튼을 단다 -->
         <EmojiTextInput v-else-if="one.kind === 'text'" v-model="draft[one.key]" :placeholder="T.defaultWith(one.def)" :spellcheck="false" :app-emoji="one.key.startsWith('VOICE_')" />
         <!-- 색은 동그라미를 누르면 색 선택이 열린다. 글 입력란이 앞이라야 라벨을 누를 때 색 선택 대신 글 입력란으로 간다(보이는 순서는 동그라미가 앞) -->
@@ -46,7 +48,7 @@
     </DefineField>
 
     <template v-for="group in groups" :key="group">
-      <BaseCard v-if="byGroup(group).length" :icon="T.groups[group].icon" :title="T.groups[group].title">
+      <BaseCard v-if="byGroup(group).length" :data-search="GROUP_MARK[group]" :icon="T.groups[group].icon" :title="T.groups[group].title">
         <template v-if="GROUP_DOCS[group]" #actions><DocLink :file="GROUP_DOCS[group]!.file" :label="GROUP_DOCS[group]!.label" /></template>
         <p v-if="T.groups[group].desc" class="mb-3 text-sm text-on-surface-variant">{{ T.groups[group].desc }}</p>
         <!-- 읽기 전에는 기본값이 든 입력란을 그리지 않는다(저장된 값으로 보이고 고칠 수도 있다) -->
@@ -92,9 +94,10 @@ import { trackUnsaved } from "../composables/unsaved.ts";
 import { attach, draft, labelOf, loaded, namesOf, pending, saved, tunableShown } from "../composables/tunables.ts";
 import { OWN_CARD_GROUPS, TUNABLES, tunable, tunableValue, type Tunable, type TunableBox, type TunableGroup } from "../../../src/rules/tunables.ts";
 import { NO_CATEGORIES, SKIP_CATEGORIES } from "../../../src/rules/sponsor-categories.ts";
-import { availableLanguages } from "../../../src/rules/languages.ts";
+import { languages } from "../composables/screen-language.ts";
 import { COOKIE_BROWSERS, COOKIE_BROWSER_NAMES } from "../../../src/rules/cookie-browsers.ts";
 import type { Option } from "../utils/options.ts";
+import { LEVEL_CHIPS } from "../utils/log-style.ts";
 import { text } from "../text/index.ts";
 const T = text.tunables;
 
@@ -106,11 +109,21 @@ const { shown, done } = useDelayedBusy(() => !loaded.value && !loadError.value);
 // 카드 헤더의 설명서 버튼(저장소의 설명서)
 const GROUP_DOCS = computed<Partial<Record<TunableGroup, { file: string; label: string }>>>(() => ({ youtube: { file: "docs/youtube.md", label: T.youtubeDoc } }));
 
+// 다른 화면에서 이동해 오는 카드의 표식(실시간 로그의 설정 버튼, 패널 검색)
+const GROUP_MARK: Partial<Record<TunableGroup, string>> = { logs: "log-settings" };
+// 드롭다운으로 고르는 항목. def: 빈 값(기본값)일 때 선택된 것으로 보일 값. 레벨은 심각한 것이 위(로그의 필터 칩과 같은 순서)
+const SAME = "same";
+const LEVELS = computed<Option[]>(() => LEVEL_CHIPS.map(({ value, label }) => ({ value, label })));
+const choices = computed<Partial<Record<string, { def: string; options: Option[] }>>>(() => ({
+  LOG_LEVEL: { def: tunable("LOG_LEVEL").def, options: LEVELS.value },
+  LOG_CONSOLE_LEVEL: { def: SAME, options: [{ value: SAME, label: T.sameAsLogLevel }, ...LEVELS.value] },
+}));
+
 // 도구 카드가 버튼으로 고치는 값, 자기 카드가 그리는 그룹은 여기서 그리지 않는다
 const mine = computed(() => TUNABLES.filter((one) => !one.card && !OWN_CARD_GROUPS.has(one.group) && props.groups.includes(one.group)));
 const keys = computed(() => mine.value.map((one) => one.key));
-// 쓸 수 있는 언어(저장한 테스트 언어 스위치를 따른다). 하나뿐이면 언어 필드를 표시하지 않는다
-const languageOptions = computed(() => availableLanguages().map((one) => ({ value: one.tag, label: one.name })));
+// 봇이 알려 준 언어 목록. 하나뿐이면 언어 필드를 표시하지 않는다(tunableShown)
+const languageOptions = computed(() => languages.value.map((one) => ({ value: one.tag, label: one.name })));
 const pickLanguage = (one: Tunable, tag: string) => (draft.value[one.key] = tag === one.def ? "" : tag);
 const byGroup = (group: TunableGroup) => mine.value.filter((one) => one.group === group && tunableShown(one));
 // 박스 밖의 항목, 이 카드에 보이는 박스, 박스 안의 항목

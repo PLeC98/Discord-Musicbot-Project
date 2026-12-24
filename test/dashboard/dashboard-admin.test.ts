@@ -28,6 +28,7 @@ import type { Exec } from "../../src/sources/ytdlp-spawn.ts";
 const { bodyLimit } = await import("../../src/dashboard/body-limit.ts");
 const { deployCommands } = await import("../../src/app/command-loader.ts");
 const { adminRouter } = await import("../../src/dashboard/routes/admin.ts");
+const { aiLogRouter } = await import("../../src/dashboard/routes/ai-log.ts");
 const autoplaySources = await import("../../src/autoplay/sources/index.ts");
 const { useFetch } = await import("../../src/autoplay/sources/http.ts");
 const assist = await import("../../src/autoplay/assist/index.ts");
@@ -155,6 +156,7 @@ before(async () => {
   // 등록을 건너뛰는 경로도 실제로 읽지 않게 읽기 가짜를 넘긴다
   app.locals.deployCommands = (options) => deployCommands({ ...options, hashPath: HASH_PATH, put, get: async () => [] });
   app.use("/api/admin", adminRouter);
+  app.use("/api/admin/ai", aiLogRouter);
   server = await listenForFetch(app);
   base = baseUrl(server);
 });
@@ -678,6 +680,13 @@ test("AI 보조: 프로필이 없는 프로바이더, 모델은 빈 손으로", 
   assert.ok(unknown.json.models.length > 0, "모델 목록은 그대로 준다");
 });
 
+test("AI 보조: 비용 계산에 쓸 가격을 아는 모델인지 알려 준다", async () => {
+  const priced = async (provider: string, model: string) => (await req<{ priced: boolean }>("GET", `/api/admin/ai/fields?provider=${provider}&model=${model}`)).json.priced;
+  assert.equal(await priced("ollama", "gemma3n:e2b"), true, "로컬은 비용이 들지 않는다");
+  assert.equal(await priced("custom", "m"), false);
+  assert.equal(await priced("anthropic", "claude-opus-5"), false, "가격표에 없으면 모른다");
+});
+
 // 키는 비밀 표에 있고 화면으로 내려가면 안 된다. XSS 하나로 새어 나가는 곳이다.
 test("AI 보조: 키 값은 내려보내지 않고 있는지만 알려 준다", async () => {
   const { status, json } = await req<{ hasKey: Record<string, boolean>; defaultSections: unknown; settingDefaults: Record<string, unknown> }>("GET", "/api/admin/ai/state");
@@ -787,7 +796,7 @@ test("다시 시작: 실행기 없이 켰으면 409, 있으면 202를 보낸 뒤
 
   const asked: string[] = [];
   const announced: unknown[] = [];
-  adminApp.locals.restart = (by, options) => void (asked.push(by), announced.push(options?.announce));
+  adminApp.locals.restart = (by, options) => void (asked.push(String(by)), announced.push(options?.announce));
   try {
     assert.equal((await req<{ env: { launcher: boolean } }>("GET", "/api/admin/status")).json.env.launcher, true);
     const ok = await req<{ restarting: boolean }>("POST", "/api/admin/restart");
@@ -818,7 +827,7 @@ test("다시 시작: 로그인한 지 오래됐어도 된다", async () => {
     reqq.session = fake<typeof reqq.session>({ user: { id: "owner", username: "owner" }, loginAt: Date.now() - 11 * 60_000 });
     next();
   });
-  app.locals.restart = (by) => void asked.push(by);
+  app.locals.restart = (by) => void asked.push(String(by));
   app.use("/api/admin", adminRouter);
   const late = await listenForFetch(app);
   try {
@@ -899,6 +908,54 @@ test("AI 설정과 프롬프트 한 번에: 둘 다 검사한 뒤 쓰고, 낡은
   currentUser = { id: "owner", username: "owner" };
 });
 
+// 저장한 가격이 요청 기록과 통계의 비용에 반영된다. 모델 대신 이 PC에 띄운 가짜 서버를 쓴다
+test("AI 보조: 직접 입력한 가격으로 자동재생 판정과 유료 테스트의 비용을 기록하고 통계에 더한다", async () => {
+  const llm = express();
+  llm.post("/v1/chat/completions", (_req, res) => {
+    res.json({ choices: [{ message: { content: '[{"n":1,"song":true,"fits":true}]' } }], usage: { prompt_tokens: 1000, completion_tokens: 100, prompt_tokens_details: { cached_tokens: 400 } } });
+  });
+  const llmServer = await listenForFetch(llm);
+  const base = { provider: "custom", baseUrl: `${baseUrl(llmServer)}/v1`, model: "my/model", retries: 0 };
+  const sections = [{ role: "user", text: "{{list}}" }];
+  const judge = () => assist.filter([{ title: "곡", durationSec: 200 }], { genre: "rock" });
+  type Logged = { entries: Array<{ source: string; model: string; costUsd: number | null }> };
+  const latest = async () => {
+    const [one] = (await req<Logged>("GET", "/api/admin/ai/logs?limit=1")).json.entries;
+    return [one.source, one.costUsd];
+  };
+  try {
+    // 가격이 없으면 가격 모름
+    assert.equal((await putAi(base, sections)).status, 200);
+    await judge();
+    assert.deepEqual(await latest(), ["autoplay", null]);
+
+    // (1000 - 400) * 2 + 400 * 0.5 + 100 * 10 = 2400 → 100만으로 나눈다
+    const priced = { ...base, prices: { custom: { "my/model": { input: 2, output: 10, cached: 0.5 }, other: { input: 9, output: 9 } } } };
+    const saved = await putAi<{ data: { prices: unknown } }>(priced, sections);
+    assert.deepEqual(saved.json.data.prices, priced.prices);
+    await judge();
+    assert.deepEqual(await latest(), ["autoplay", 0.0024]);
+
+    // 유료 테스트는 화면에 입력하고 아직 저장하지 않은 가격을 쓴다. 캐시 입력을 비우면 입력 가격이다: 1000 * 1 + 100 * 1
+    await req("POST", "/api/admin/ai/ping", { data: { ...base, prices: { custom: { "my/model": { input: 1, output: 1 } } } } });
+    assert.deepEqual(await latest(), ["ping", 0.0011]);
+
+    // 앞의 가격 모름 한 건은 그대로 남는다
+    const usage = await req<{ byModel: Array<{ model: string; requests: number; costUsd: number; unpriced: number }> }>("GET", "/api/admin/ai/usage?period=7");
+    const row = usage.json.byModel.find((one) => one.model === "my/model");
+    assert.ok(row);
+    assert.deepEqual([row.requests, row.unpriced, Number(row.costUsd.toFixed(6))], [3, 1, 0.0035]);
+
+    // 한쪽만 입력한 가격은 저장하지 않는다
+    const half = await putAi({ ...base, prices: { custom: { "my/model": { input: 2 } } } }, sections);
+    assert.equal(half.status, 400);
+    assert.deepEqual((documents.get("ai") as { prices: unknown }).prices, priced.prices);
+  } finally {
+    llmServer.close();
+    await putAi({ provider: "off" }, sections);
+  }
+});
+
 // 켜 두었는데 주소가 비면 매번 실패하고 로그만 쌓인다. 저장 전에 막는다.
 test("AI 보조 설정: 켤 때만 주소, 모델을 따진다", async () => {
   const ok = await putDoc("ai", { provider: "off", baseUrl: "", model: "" });
@@ -922,28 +979,18 @@ test("AI 보조 설정: 켤 때만 주소, 모델을 따진다", async () => {
   const range = await putDoc("ai", { provider: "off", batchSize: 99 });
   assert.equal(range.status, 400);
 
-  // 온도는 모델별 params 아래의 필드다. 맨 위에 남아 있으면 조용히 무시되므로 막는다
-  const moved = await putDoc("ai", { provider: "off", temperature: 0 });
-  assert.equal(moved.status, 400);
-  assert.match(detailsOf(moved.json), /params 아래에 모델별로/);
-
   // 모르는 프로바이더로 저장되면 조용히 안 돈다
   assert.equal((await putDoc("ai", { provider: "anthropic" })).status, 400);
 
   // 켜고 끄기(enabled): 켜는데 프로바이더가 없으면 막고, 꺼 두면 덜 채운 필드가 있어도 저장한다
   const onWithout = await putDoc("ai", { provider: "off", enabled: true });
   assert.equal(onWithout.status, 400);
-  assert.match(detailsOf(onWithout.json), /켜려면 provider/);
+  assert.match(detailsOf(onWithout.json), /켜려면 프로바이더/);
   assert.equal((await putDoc("ai", { enabled: false, provider: "openai", model: "" })).status, 200);
   // 꺼 두었어도 비밀 헤더는 막는다(설정은 평문으로 남고 내보내기에도 담긴다)
   const offSecret = await putDoc("ai", { enabled: false, provider: "openai", extra: "header::Authorization=Bearer sk-몰래" });
   assert.equal(offSecret.status, 400);
   assert.match(detailsOf(offSecret.json), /비밀 헤더/);
-
-  // 프롬프트는 다른 문서라 설정에 적으면 쓰이지 않으니 알려 준다
-  const wrongPlace = await putDoc("ai", { provider: "off", prompt: "여기 적으면 안 된다" });
-  assert.equal(wrongPlace.status, 400);
-  assert.match(detailsOf(wrongPlace.json), /AI 보조 탭의 프롬프트/);
 
   const saved = await putDoc<{ data: { promptNames: string[] } }>("ai", { provider: "openai", baseUrl: "http://127.0.0.1:11434/v1", model: "gemma3n:e2b", promptNames: ["기준", "목록"] });
   assert.equal(saved.status, 200);

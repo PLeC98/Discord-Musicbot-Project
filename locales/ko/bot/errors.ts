@@ -48,8 +48,10 @@ const TEXT: ErrorTable = {
   "search-owner-only": () => warning("permission", "다른 사람의 패널이에요!", "검색한 사람만 선택할 수 있어요."),
   // 전용 채널이 있으면 /dashboard는 그 채널에서만 쓴다. channelId는 전용 채널
   "only-in-bot-channel": ({ channelId = "" }, look) => warning("permission", "전용 채널이 아니에요!", `이 명령어는 ${look.channel(channelId)} 채널에서만 사용할 수 있어요.`),
-  // DM에서 서버 명령을 실행했다
+  // DM이나 그룹 DM에서 서버 명령을 실행했다
   "guild-only": () => warning("permission", "마음만 받을게요.", "아쉽게도 서버에서만 사용할 수 있는 명령어예요. 서버에서 사용해 주세요!"),
+  // 봇이 들어가 있지 않은 서버에서 서버 명령을 실행했다(사용자 설치로 썼거나, 봇 없이 명령만 추가한 서버)
+  "bot-not-in-server": () => warning("permission", "이 서버에는 봇이 없어요!", "이 명령어를 사용하려면 봇이 서버에 들어와 있어야 해요. 서버 관리자에게 봇을 초대해 달라고 해 주세요."),
   // 봇에게 디스코드 권한이 없음
   // 봇이 그 음성 채널에 들어가거나 말할 권한이 없다. 디스코드가 음성 채널 상태를 권한 없음으로 거절해도 permission-voice다
   "permission-voice": () => error("permission", "제게 권한이 없어요.", "봇이 그 음성 채널에 접속하거나 말할 권한이 없어요."),
@@ -97,6 +99,7 @@ const TEXT: ErrorTable = {
   "bad-position": ({ size }) => warning("input", "그 번호의 곡은 존재하지 않아요!", `대기열에는 ${size}곡만 있어요. 1~${size} 사이로 적어 주세요.`),
   "same-position": () => warning("input", "제자리로 옮길 수는 없어요!", "옮길 곡의 번호와 옮겨질 위치가 같아요. 번호를 다시 확인해주세요."),
   "beyond-end": ({ durationMs }) => warning("input", "곡이 그만큼 길지 않아요!", `곡 길이(${formatMs(durationMs, "--:--")})보다 뒤로 이동할 수는 없어요.`),
+  "autoplay-unavailable": () => warning("state", "지금은 자동재생을 쓸 수 없어요!", "봇 운영자가 자동재생을 껐거나 틀 수 있는 장르가 없어요."),
   "genre-unusable": ({ genre = "", keys = "" }) => warning("state", "지금은 쓸 수 없는 장르예요!", `\`${genre}\` 장르가 쓰는 소스(${sourceNames(keys)})의 키가 아직 없어요. 봇 운영자에게 알려 주세요.`),
   "unknown-genre": ({ genre = "" }) => warning("stale", "알 수 없는 장르예요!", `그 사이 장르 목록이 변경되어 \`${genre}\`${josa(genre, "은")} 없어졌어요. 장르를 다시 선택해 주세요.`),
   // 재생목록 한 번에 넣는 곡 수가 범위 밖이다. queueCap은 범위의 끝이 대기열 상한이라 그렇다면 그 상한
@@ -260,6 +263,10 @@ const TEXT: ErrorTable = {
   "guild-layout-conflict": () => warning("stale", "서버 배치가 그사이 바뀌었어요!", "다른 탭이나 기기에서 먼저 바꾼 배치를 불러왔어요. 방금 바꾼 것은 반영되지 않았으니 다시 시도해 주세요."),
   "config-save-failed": () => error("failed", "설정을 저장하지 못했어요!", "설정 DB에 저장하다 실패했어요. 아래 오류 내용을 확인해 주세요."),
   "operator-scope-owner-only": () => warning("permission", "봇 운영자 범위를 바꿀 수 없어요!", "디스코드 팀 소유자만 바꿀 수 있어요."),
+  "connection-check-failed": () => warning("input", "입력한 값을 쓸 수 없어요!", "값을 확인한 뒤 다시 입력해 주세요."),
+  "connection-locked": () => warning("state", "지금은 접속 정보를 바꿀 수 없어요!", "환경 변수로 정한 값이거나, 새 대시보드 주소를 확인하는 중이에요."),
+  "connection-insecure": () => warning("permission", "이 화면에서는 토큰과 시크릿을 바꿀 수 없어요!", "연결이 암호화되지 않았어요. https로 접속하거나 봇을 실행하는 기기에서 열어 주세요."),
+  "connection-save-failed": () => error("failed", "접속 정보를 저장하지 못했어요!", "봇의 로그에서 원인을 확인해 주세요."),
   "bad-archive": () => warning("input", "불러올 수 없는 파일이에요!", "이 봇의 설정 내보내기 ZIP이 아니거나 파일이 깨졌어요. 아래 오류 내용을 확인해 주세요."),
   "disk-full": ({ size }) => warning("state", "저장 공간이 모자라요!", `남은 공간이 ${formatBytes(size ?? 0)} 뿐이에요. 디스크를 비운 뒤 다시 시도해 주세요.`),
   "archive-too-many-files": ({ max }) => warning("state", "캐시 파일이 너무 많아요!", `한 번에 ${max ?? 0}개까지 내보낼 수 있어요. 캐시 파일 제외로 내보내 주세요.`),

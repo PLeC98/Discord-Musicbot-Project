@@ -22,6 +22,8 @@ const zip = {
   unpackedTooBig: () => `풀린 크기가 너무 큼`,
   entryTooBig: ({ name }: { name: string }) => `항목이 너무 큼(${name})`,
   notRegularFile: ({ name }: { name: string }) => `일반 파일이 아닌 항목(${name})`,
+  debBroken: () => `.deb 패키지 읽기 실패(형식이 다르거나 필요한 파일이 없음)`,
+  tarBroken: ({ file }: { file: string }) => `${file} 읽기 실패(형식이 다르거나 필요한 파일이 없음)`,
   badName: ({ name }: { name: string }) => `받을 수 없는 이름(${name})`,
 };
 

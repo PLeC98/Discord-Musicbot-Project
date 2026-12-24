@@ -23,7 +23,7 @@ const tabs = {
   db: "DB 브라우저",
   logs: "실시간 로그",
   settings: "일반",
-  youtube: "유튜브",
+  playback: "재생",
   update: "업데이트",
   age: "연령 제한",
   keys: "API 키",

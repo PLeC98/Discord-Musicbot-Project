@@ -64,6 +64,17 @@
           </div>
         </div>
 
+        <CollapseTransition>
+          <OutlinedGroup v-if="priceShown" :title="TM.prices">
+            <div class="grid grid-cols-3 gap-3">
+              <label v-for="one in priceFields" :key="one.key" class="block min-w-0">
+                <span :class="[FIELD_LABEL, 'truncate']" v-tooltip="one.tip">{{ one.label }}</span>
+                <NumberInput :model-value="price[one.key]" decimal :disabled="priceLocked" :class="[FIELD, 'w-full disabled:opacity-60']" @update:model-value="(v) => setPrice(one.key, v)" />
+              </label>
+            </div>
+          </OutlinedGroup>
+        </CollapseTransition>
+
         <div v-if="models.length || hideModels.length">
           <BaseButton variant="ghost" size="sm" @click="showHide = !showHide"
             ><Icon name="expand_more" :size="18" class="transition-transform spring-fast" :class="showHide && 'rotate-180'" />{{ TM.hide }}<span v-if="hideModels.length" class="nums">{{ hideModels.length }}</span></BaseButton
@@ -150,6 +161,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { ICON_BTN } from "../utils/icon-button.ts";
 import CollapseTransition from "./CollapseTransition.vue";
 import BaseCard from "./BaseCard.vue";
@@ -160,6 +172,7 @@ import NumberInput from "./NumberInput.vue";
 import ChipInput from "./ChipInput.vue";
 import SingleSelect from "./SingleSelect.vue";
 import NoticeBox from "./NoticeBox.vue";
+import OutlinedGroup from "./OutlinedGroup.vue";
 import { FIELD, FIELD_LABEL, AREA, CODE_BOX } from "../utils/field.ts";
 import BaseSwitch from "./BaseSwitch.vue";
 import { valueOf } from "../utils/dom.ts";
@@ -170,6 +183,14 @@ const TP = text.ai.params;
 const TM = text.ai.model;
 /** 모델 목록 패널의 최소 폭(px). 휴대폰에서 새로 고침, 직접 입력 스위치 때문에 버튼이 줄어들어도 패널은 넓게 열어 모델 이름이 보이게 한다 */
 const MODEL_PANEL_MIN = 360;
+const priceFields = computed(
+  () =>
+    [
+      { key: "input", label: TM.priceInput, tip: "" },
+      { key: "output", label: TM.priceOutput, tip: "" },
+      { key: "cached", label: TM.priceCached, tip: TM.priceCachedTip },
+    ] as const,
+);
 
 const {
   NL,
@@ -210,6 +231,10 @@ const {
   hideModels,
   extraText,
   extraWarnings,
+  price,
+  priceShown,
+  priceLocked,
+  setPrice,
   modelName,
   hintOf,
   paramGroups,

@@ -61,7 +61,7 @@
           <div class="font-round text-xl font-semibold">{{ overallLevel === "ok" ? T.allOk : T.needsAttention(attentionCount) }}</div>
           <!-- 좁으면 자르지 않고 접는다(잘리면 실행 시간, 서버 수가 보이지 않는다) -->
           <div class="text-sm text-on-surface-variant">
-            {{ status.bot.tag }} · <template v-if="status.bot.status !== 0">{{ T.connecting }}</template>{{ T.runningFor(text.bot.labels.span(status.bot.uptime), status.bot.guilds) }}
+            {{ status.bot.tag }} · <template v-if="status.bot.status !== 0">{{ status.bot.tokenRejected ? T.disconnected : T.connecting }}</template>{{ T.runningFor(text.bot.labels.span(status.bot.uptime), status.bot.guilds) }}
           </div>
         </div>
         <div class="ml-auto shrink-0 flex items-center gap-4">
@@ -71,6 +71,13 @@
           <BotRestart :available="status.env.launcher" />
         </div>
       </div>
+      <!-- 디스코드가 봇 토큰을 거절했다. 다시 연결하지 않으므로 새 토큰을 넣어야 한다 -->
+      <NoticeBox v-if="status.bot.tokenRejected" variant="note" tone="error" icon="error">
+        <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
+          ><span class="flex-1 min-w-0">{{ T.tokenRejected }}</span
+          ><BaseButton size="sm" class="-my-1.5" @click="emit('openConnection')">{{ T.openConnection }}</BaseButton></span
+        >
+      </NoticeBox>
       <!-- 특권 인텐트가 꺼져 그것에 기대는 기능을 껐다(또는 켜졌는데 다시 시작 전이다). 서버 100개 미만이면 포털 스위치를 여기서 켤 수 있다.
            상자가 자식 요소 사이를 띄우므로 글은 한 블록으로 묶는다 -->
       <NoticeBox v-for="n in intentNotes" :key="n.name" variant="note" :tone="n.pending ? 'info' : 'notice'" :icon="n.pending ? 'info' : 'warning'">
@@ -129,22 +136,17 @@
                   <span class="text-xs nums text-right whitespace-nowrap" :class="LINK_TEXT[line.state]">{{ line.value || "-" }}</span>
                 </div>
               </div>
-              <!-- 유튜브 클라이언트(설정한 순서대로 시도)는 유튜브의 하위라 테두리 상자로 묶는다.
+              <!-- 유튜브 클라이언트(설정한 순서대로 시도)는 유튜브의 하위라 테두리로 묶는다.
                    이름 열은 상자 여백, 테두리만큼 줄여 막대가 바깥 설명 열과 같은 위치에서 시작한다 -->
-              <div v-if="group.youtube" class="mt-3">
-                <div class="flex items-center h-5 text-xs text-on-surface-variant">
-                  <span :class="[CLIENT_BOX_EDGE, 'w-3 border-l rounded-tl-sm']"></span><span class="px-1">{{ T.clients }}</span
-                  ><span :class="[CLIENT_BOX_EDGE, 'flex-1']"></span><span class="px-1">{{ T.clientsRate }}</span
-                  ><span :class="[CLIENT_BOX_EDGE, 'w-3 border-r rounded-tr-sm']"></span>
-                </div>
-                <div class="grid grid-cols-[calc(8.5rem-1rem-1px)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-x border-b border-outline-variant/60 rounded-b-sm px-4 pt-1 pb-3">
+              <OutlinedGroup v-if="group.youtube" class="mt-3" :title="T.clients" :end="T.clientsRate">
+                <div class="grid grid-cols-[calc(8.5rem-1rem-1px)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
                   <template v-for="client in youtubeClients" :key="client.name">
                     <span class="font-mono text-xs">{{ client.name }}</span>
                     <span class="h-2 rounded-full bg-surface-container-highest overflow-hidden"><span class="block h-full rounded-full" :class="LEVEL_BAR[client.level]" :style="{ width: `${Math.max(3, client.rate * 100)}%` }"></span></span>
                     <span class="flex items-center justify-end gap-1 text-xs nums" :class="LEVEL_TEXT[client.level] || 'text-on-surface-variant'"><Icon v-if="client.level !== 'ok'" :name="LEVEL_ICON[client.level]" :size="14" fill />{{ client.value }}</span>
                   </template>
                 </div>
-              </div>
+              </OutlinedGroup>
             </div>
           </div>
         </div>
@@ -329,6 +331,7 @@ import { notifyDone, notifyProblem } from "../composables/toasts.ts";
 import { LIMIT } from "../utils/request.ts";
 import GuildAvatar from "./GuildAvatar.vue";
 import MarqueeText from "./MarqueeText.vue";
+import OutlinedGroup from "./OutlinedGroup.vue";
 import SparkChart from "./SparkChart.vue";
 import SearchInput from "./SearchInput.vue";
 import { rem } from "../utils/rem.ts";
@@ -376,7 +379,7 @@ async function enableIntent(name: "messageContent" | "guildMembers") {
 }
 // query: 목록(플레이어, 자식 프로세스)의 구간, 필터링, 정렬
 const query = defineModel<StatusQuery>("query", { required: true });
-const emit = defineEmits<{ openLogs: []; openDb: [] }>();
+const emit = defineEmits<{ openLogs: []; openDb: []; openConnection: [] }>();
 
 // 판정 단계의 표시 모양
 const LEVEL_ICON: Record<Level, IconName> = { ok: "check_circle", warn: "warning", bad: "cancel" };
@@ -671,8 +674,6 @@ const LINK_ICON: Record<LinkState, IconName> = { ok: "check_circle", slow: "warn
 const LINK_ICON_FILLED: Record<LinkState, boolean> = { ok: true, slow: true, fail: true, idle: false, off: false };
 const LINK_TEXT: Record<LinkState, string> = { ok: "text-(--ok-ink)", slow: "text-(--warn-ink)", fail: "text-error", idle: "text-on-surface-variant", off: "text-on-surface-variant" };
 // 셀 너비를 그룹, 열과 상관없이 고정해 이름, 마지막 성공, 응답이 위아래로 줄을 맞춘다(이름은 가장 긴 "SponsorBlock"이 들어가게)
-/** 클라이언트 상자의 윗선 조각: 행 가운데 높이에서 시작해 아래로 이어진다 */
-const CLIENT_BOX_EDGE = "self-end h-2.5 border-t border-outline-variant/60";
 const LINK_GRID = "grid grid-cols-1 @md/card:grid-cols-[8.5rem_minmax(0,1fr)_6.5rem_3.5rem] gap-x-3";
 // 좁은 카드: 헤더, 행마다 제 격자(이름 | 마지막 성공 | 응답, 설명은 아래 줄). 넓으면 contents로 바깥 네 열 격자에 그대로 든다
 const LINK_NARROW = "grid grid-cols-[minmax(0,1fr)_6.5rem_3.5rem] items-center gap-x-3 @md/card:contents";
@@ -710,9 +711,10 @@ function toLinkLine(c: LinkRow): LinkLine {
   if (c.id === "discord") return { ...measuredLinkLine(c), detail: discordDetail() };
   return measuredLinkLine(c);
 }
-/** 디스코드 API 행의 설명: 끊겨 있으면 몇 번째 시도인지, 연결돼 있으면 켜진 뒤 재연결 횟수(0이면 비운다) */
+/** 디스코드 API 행의 설명: 토큰이 거절됐으면 그 사실, 끊겨 있으면 몇 번째 시도인지, 연결돼 있으면 켜진 뒤 재연결 횟수(0이면 비운다) */
 function discordDetail() {
-  const { reconnects, retryAttempt } = props.status.bot;
+  const { reconnects, retryAttempt, tokenRejected } = props.status.bot;
+  if (tokenRejected) return T.tokenRefused;
   if (retryAttempt !== null) return T.retrying(retryAttempt);
   return reconnects > 0 ? T.reconnected(reconnects) : "";
 }

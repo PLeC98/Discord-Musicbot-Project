@@ -68,7 +68,8 @@ type GenreSource = {
 type Genre = { label?: string; emoji?: string; sources: GenreSource[] };
 // 수 필드는 글자로 적어도 검사를 통과한다. 읽는 쪽이 Number로 바꾼다
 type GenreDefaults = { prefetchCount?: unknown; minDurationSec?: unknown; maxDurationSec?: unknown; blockedKeywords?: unknown[] };
-type GenresConfig = { defaults: GenreDefaults; genres: Record<string, Genre> };
+/** enabled: 운영자가 자동재생을 켜 두었나. 문서에 없으면 켜짐 */
+type GenresConfig = { enabled: boolean; defaults: GenreDefaults; genres: Record<string, Genre> };
 
 // 같은 말을 되풀이하지 않는다. genres()는 곡을 선택할 때마다 호출된다
 let warnedKeys = "";
@@ -78,7 +79,7 @@ let lastGood: GenresConfig | null = null;
 let reported = "";
 
 // 맞는 설정이 한 번도 없었을 때. 장르가 없으니 자동재생을 선택할 수 없다
-const EMPTY: GenresConfig = { defaults: {}, genres: {} };
+const EMPTY: GenresConfig = { enabled: true, defaults: {}, genres: {} };
 
 /**
  * 장르 설정. 틀렸으면 알리고 직전에 맞던 설정을, 그것도 없으면(기동 시점부터 틀림) 빈 설정을 반환한다.
@@ -104,6 +105,12 @@ function genresBroken() {
   return reported !== "";
 }
 
+/** 자동재생을 쓸 수 있는가. 운영자가 껐거나 장르가 하나도 없으면 명령, 버튼, 장르 메뉴를 두지 않는다 */
+function autoplayReady() {
+  const { enabled, genres: all } = genres();
+  return enabled && Object.keys(all).length > 0;
+}
+
 function checkedGenres(): GenresConfig {
   const loaded = documents.get("genres");
   // 이름, 숫자 이름, 이모지도 같은 검사가 본다(대시보드 저장 전 검사와 같은 문구). 문제를 한 번에 다 알린다
@@ -115,7 +122,7 @@ function checkedGenres(): GenresConfig {
 
   checkSourceKeys(data.genres || {});
 
-  return { defaults: data.defaults || {}, genres: data.genres || {} };
+  return { enabled: data.enabled !== false, defaults: data.defaults || {}, genres: data.genres || {} };
 }
 
 /**
@@ -181,6 +188,6 @@ function labelOf(id: string): string {
   return genres().genres[id]?.label?.trim() || id;
 }
 
-export { genres, genresBroken, validateGenres, tidyGenres, unusableGenre, labelOf };
+export { genres, genresBroken, autoplayReady, validateGenres, tidyGenres, unusableGenre, labelOf };
 export const _reset = () => ((lastGood = null), (reported = ""));
 export type { GenreSource, Genre, GenreDefaults, GenresConfig };

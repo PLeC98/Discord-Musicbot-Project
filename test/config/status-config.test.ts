@@ -48,8 +48,10 @@ test("쓸 수 없는 활동 종류는 걸린다", () => {
   assert.match(problems.join(" "), /활동 종류/);
 });
 
-test("평소 문구가 없으면 걸린다", () => {
-  assert.match(validateStatus({ messages: [] }).join(" "), /문구가 하나는/);
+test("기본 문구는 없어도 되고, 일정에는 하나는 있어야 한다. 빈 문구는 걸린다", () => {
+  assert.deepEqual(validateStatus({ messages: [] }), []);
+  assert.deepEqual(validateStatus({}), []);
+  assert.match(validateStatus({ special: { 심야: { time: "22:00 ~ 06:00", messages: [] } } }).join(" "), /문구가 하나는/);
   assert.match(validateStatus({ messages: ["  "] }).join(" "), /빈 문구/);
 });
 
@@ -57,9 +59,10 @@ test("문구가 128자를 넘으면 걸린다", () => {
   assert.match(validateStatus({ messages: ["가".repeat(129)] }).join(" "), /128자/);
 });
 
-test("interval은 10초 미만일 수 없다", () => {
+test("interval은 10초보다 짧거나 하루보다 길 수 없다", () => {
   assert.match(validateStatus({ ...ok, interval: 5 }).join(" "), /10초 이상/);
-  assert.deepEqual(validateStatus({ ...ok, interval: 10 }), []);
+  assert.match(validateStatus({ ...ok, interval: 86_401 }).join(" "), /86400초 이하/);
+  for (const interval of [10, 86_400]) assert.deepEqual(validateStatus({ ...ok, interval }), []);
 });
 
 test("날짜, 시간은 두 자리로 적어야 한다", () => {
@@ -78,7 +81,7 @@ test("날짜, 시간은 두 자리로 적어야 한다", () => {
 test("조건이 하나도 없는 항목은 걸린다", () => {
   // 조건이 없으면 항상 맞아서 그 아래 항목이 전부 죽는다. 범위만 지우다 밟는 함정이다.
   const problems = validateStatus({ ...ok, special: { 아무때나: { messages: ["x"] } } });
-  assert.match(problems.join(" "), /하나는 있어야/);
+  assert.match(problems.join(" "), /하나는 설정해야/);
 });
 
 test("항목 이름 규칙은 장르와 같다", () => {
@@ -91,10 +94,10 @@ test("항목 이름 규칙은 장르와 같다", () => {
 // 문서는 DB에 있고 고칠 대시보드가 실행돼야 하므로, 처음부터 틀렸어도 기동을 멈추지 않는다
 test("처음 읽을 때 틀렸으면 문제를 한 줄씩 알리고 활동 문구 없이 돈다(예외를 던지지 않는다)", () => {
   const from = sink.buffer.length;
-  useDocument("status", { interval: 1, messages: [] });
+  useDocument("status", { interval: 1, messages: [""] });
   assert.deepEqual(statusConfig.status(), { messages: [] });
   const said = sink.buffer.slice(from).find((e) => e.level === "error");
-  assert.ok(said?.text.startsWith(["활동 문구 설정 읽기 실패:", "   interval은 10초 이상이어야 해요", "   평소 문구: 문구가 하나는 있어야 해요"].join("\n")), said?.text);
+  assert.ok(said?.text.startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상 86400초 이하여야 해요", "   기본 문구: 빈 문구가 있어요"].join("\n")), said?.text);
 });
 
 test("돌던 중에 틀리면 예외를 던지지 않고 직전에 맞던 설정으로 돈다. 고치면 새 설정이 들어간다", () => {
@@ -135,7 +138,7 @@ const CONFIG_SAMPLE: StatusConfig = {
   },
 };
 
-test("맞는 것이 없으면 평소 문구", () => {
+test("맞는 것이 없으면 기본 문구", () => {
   assert.equal(textOf(managerAt({}), CONFIG_SAMPLE), "평소");
 });
 
@@ -182,14 +185,14 @@ test("풀어 적은 문구의 종류가 그대로 온다", () => {
 // 활동을 보내지 않는 클라이언트(달력, 설정만 볼 때)
 const NOT_READY = { isReady: () => false };
 
-// 건 활동. 여기서 보는 필드만
+// 건 활동. 여기서 보는 필드만. 지웠으면 undefined
 type Activity = { name: string; type: number };
 
 // ready: 게이트웨이 준비 여부다(client.isReady). 종료를 시작하면 false가 된다
 function presenceClient() {
-  const set: Activity[] = [];
+  const set: Array<Activity | undefined> = [];
   const state = { ready: true };
-  return { set, state, client: { isReady: () => state.ready, user: { setActivity: (a: Activity) => set.push(a) } } };
+  return { set, state, client: { isReady: () => state.ready, user: { setActivity: (a?: Activity) => set.push(a) } } };
 }
 
 test("문구를 활동으로 건다. 종류를 안 적으면 듣는 중", () => {
@@ -205,12 +208,39 @@ test("문구를 활동으로 건다. 종류를 안 적으면 듣는 중", () => 
     { name: "놀아요", type: ActivityType.Playing },
   ]);
 
-  // 로그인 전이거나 고를 문구가 없으면 건드리지 않는다
+  // 로그인 전이면 건드리지 않는다
   const loggedOut = new BotPresence(NOT_READY, { load: () => ({ messages: ["x"] }) });
   loggedOut.apply();
+  assert.equal(set.length, 2);
   config = { messages: [] };
   manager.apply();
-  assert.equal(set.length, 2);
+  manager.apply();
+  assert.deepEqual(set.slice(2), [undefined], "걸 문구가 없으면 걸어 둔 활동을 한 번만 지운다");
+});
+
+test("상태 문구를 끄면 활동을 지우고 다시 켜면 건다. 설정이 바뀌면 다음 주기를 기다리지 않고 새 주기로 돈다", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { set, client } = presenceClient();
+  let config: StatusConfig = { interval: 60, messages: ["하나"] };
+  const manager = new BotPresence(client, { load: () => config });
+  manager.restart();
+  assert.equal(set.length, 0, "시작하기 전에는 아무것도 안 한다");
+  manager.start();
+
+  config = { ...config, enabled: false };
+  manager.restart();
+  assert.deepEqual(
+    set.map((a) => a?.name),
+    ["하나", undefined],
+  );
+  config = { interval: 10, messages: ["둘"], enabled: true };
+  manager.restart();
+  t.mock.timers.tick(10_000);
+  assert.deepEqual(
+    set.map((a) => a?.name),
+    ["하나", undefined, "둘", "둘"],
+  );
+  manager.stop();
 });
 
 test("간격마다 다음 문구로 돌리고, 간격은 10초보다 짧아지지 않는다. stop이 멈춘다", (t) => {
@@ -220,7 +250,7 @@ test("간격마다 다음 문구로 돌리고, 간격은 10초보다 짧아지�
 
   manager.start();
   assert.deepEqual(
-    set.map((a) => a.name),
+    set.map((a) => a?.name),
     ["하나"],
     "시작하자마자 건다",
   );
@@ -228,7 +258,7 @@ test("간격마다 다음 문구로 돌리고, 간격은 10초보다 짧아지�
   assert.equal(set.length, 1, "3초로 적어도 10초");
   t.mock.timers.tick(1);
   assert.deepEqual(
-    set.map((a) => a.name),
+    set.map((a) => a?.name),
     ["하나", "둘"],
   );
 

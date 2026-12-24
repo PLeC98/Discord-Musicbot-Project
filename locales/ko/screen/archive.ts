@@ -8,7 +8,7 @@ import type { ArchiveItem, ArchiveKind } from "../../../src/dashboard/contract/s
 
 const exportTitle = "백업 내보내기";
 /** 카드 첫 줄: 여기 담기지 않는 것과 봇을 통째로 옮기는 방법 */
-const exportDesc = "API 키, 서버별 설정, 청취 기록은 담기지 않아요. 봇을 통째로 옮기려면 봇을 끄고 .env와 database 폴더를 복사해 주세요.";
+const exportDesc = "API 키, 서버별 설정, 청취 기록은 담기지 않아요. 봇을 통째로 옮기려면 봇을 끄고 userdata 폴더를 복사해 주세요.";
 /** 백업 내보내기 카드 안의 카드들 */
 const exports: Record<ArchiveKind, { title: string; desc: string; button: string }> = {
   settings: {

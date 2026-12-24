@@ -390,6 +390,7 @@ test("커버의 부른 사람 추출: 잘린 악단 이름, 수식어만 이은 
   assert.deepEqual(yt("새벽 노래 - 원곡자 (cover by 하늘&바다 feat. 별빛)", "노래 모음").artists, ["하늘&바다", "별빛"]);
   assert.deepEqual(got(yt("Night Sky x Morning Rain (Dark Cinematic Piano Cover)", "하늘빛")), ["cover", "confirmed", ["하늘빛"], "Night Sky x Morning Rain"], "cinematic 은 영상 표시가 아니다");
   assert.deepEqual(yt("새벽 노래 [8-Bit Remix] (어느 게임)", "하늘빛").artists, ["하늘빛"], "수식어는 리믹스한 사람이 아니다");
+  assert.deepEqual(yt("새벽 노래 (80's City Pop Style Remix)", "하늘빛").artists, ["하늘빛"], "장르 이름만 있으면 리믹스한 사람이 아니다");
 });
 
 test("커버에 붙은 장르, 분위기, 언어, 시대, 연주 방식 수식어와 영상 종류는 부른 사람으로 보지 않고 그 세그먼트는 곡 제목에서 뺀다", () => {

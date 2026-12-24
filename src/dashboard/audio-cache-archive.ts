@@ -103,7 +103,7 @@ function exportProblem(withFiles: boolean): { code: "archive-too-many-files"; ma
 function exportInputs({ withFiles }: { withFiles: boolean }): { inputs: ZipInput[]; release: () => void } {
   const files = withFiles ? cachedRows() : [];
   const release = audioCache.holdForExport(files.map((row) => row.audio_key));
-  const inputs: ZipInput[] = [...files.map((row) => ({ name: entryOf(row.audio_key), file: row.file_path || audioCache.getFilePath(row.audio_key), optional: true })), { name: ROWS_NAME, build: (written) => Buffer.from(`${JSON.stringify(rowsOf(files.filter((row) => written.has(entryOf(row.audio_key)))))}\n`) }];
+  const inputs: ZipInput[] = [...files.map((row) => ({ name: entryOf(row.audio_key), file: audioCache.getFilePath(row.audio_key), optional: true })), { name: ROWS_NAME, build: (written) => Buffer.from(`${JSON.stringify(rowsOf(files.filter((row) => written.has(entryOf(row.audio_key)))))}\n`) }];
   return { inputs, release };
 }
 

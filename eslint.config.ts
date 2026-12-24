@@ -16,7 +16,8 @@ const config: Linter.Config[] = [
   {
     ignores: [
       "node_modules",
-      "vendor", // 설치 스크립트가 받는 외부 도구
+      "userdata", // 사용자 데이터, 설치 스크립트가 받는 외부 도구
+      "vendor", // 예전 위치에 남은 것
       "dashboard/dist", // 빌드 산출물
       "database",
       "cache",

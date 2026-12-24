@@ -14,7 +14,7 @@
 // 설치 스크립트는 잠금 파일에서 설치 스크립트가 있는 실행 의존성(canvas)만 돌린다. 개발 의존성의 설치 스크립트는 잠금 파일 밖에서 받을 수 있다.
 // 출력은 봇 로그와 같은 모양으로 찍는다(infra/script-line). 설정 DB를 읽는 모듈을 import하면 로거가 console을 가로챈다.
 
-import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env를 읽는다(없으면 만든다)
+import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env와 연결 파일을 읽는다
 import path from "node:path";
 import config from "../src/config/index.ts";
 import { BGUTIL_COMMIT, BGUTIL_VERSION } from "../src/config/vendor-versions.ts";

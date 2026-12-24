@@ -71,5 +71,29 @@ function servedDirectly(track: { platform?: string | null; audioUrl?: string | n
   return track.audioUrl ? inputKind(track.audioUrl) === "direct" : track.platform === "direct";
 }
 
-export { failureScope, servedDirectly, TRACK, ENVIRONMENT, UNKNOWN };
-export type { FailureScope };
+/**
+ * 끊긴 라이브를 다시 열지 못한 실패의 종류(player/live-reconnect).
+ *   ended    방송이 끝난 것이 확실하다
+ *   blocked  봇이나 음원 서비스가 막혔다. 되풀이하면 더 막힐 수 있다
+ *   offline  망이나 서비스가 끊겼다. 다음 곡도 안 된다
+ *   unknown  방송이 끝났는지 잠깐 끊겼는지 알 수 없다
+ */
+type LiveFailure = "ended" | "blocked" | "offline" | "unknown";
+
+/** direct: 직접 링크 라이브다. 방금까지 열리던 주소라 404(송출만 끊겨도 준다), 막힌 주소 오류(DNS 실패도 같은 오류다)를 곡 탓으로 보지 않는다 */
+function liveFailure(error: unknown, { direct = false }: { direct?: boolean } = {}): LiveFailure {
+  const chain = chainOf(error);
+  if (chain.some((one) => codeOf(one) === "live-ended")) return "ended";
+  const statuses = chain.map((one) => (one as { status?: unknown }).status);
+  if (direct) {
+    if (statuses.includes(410)) return "ended";
+    return chain.some((one) => codeOf(one) === "encoder-unavailable") ? "blocked" : "unknown";
+  }
+  const scope = failureScope(error);
+  if (scope !== "environment") return scope === "track" ? "ended" : "unknown";
+  const offline = chain.some((one) => codeOf(one) === "network-error" || isNetworkCode(codeOf(one)) || (one as { name?: unknown }).name === "TimeoutError") || statuses.some((status) => typeof status === "number" && status >= 500);
+  return offline ? "offline" : "blocked";
+}
+
+export { failureScope, liveFailure, servedDirectly, TRACK, ENVIRONMENT, UNKNOWN };
+export type { FailureScope, LiveFailure };

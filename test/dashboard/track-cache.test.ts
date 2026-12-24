@@ -286,7 +286,7 @@ test("쓰기: 캐시 파일 삭제는 DB 쪽 처리 뒤에 하고, 쓰는 중, �
   const target = audioCache.getFilePath("yt:fffffffffff");
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   fs.writeFileSync(target, "x");
-  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, downloaded_at, created_at) VALUES ('yt:fffffffffff', 'cached', ?, 1, 77, 0)").run(target);
+  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, downloaded_at, created_at) VALUES ('yt:fffffffffff', 'cached', 1, 77, 0)").run();
   audioCache.protect("g-tc", "yt:aaaaaaaaaa1");
   try {
     const result = await trackCache.write(
@@ -312,7 +312,7 @@ test("쓰기: 파일 삭제만이면 첫 삭제의 정리 잠금 뒤에 한 번 
   const target = audioCache.getFilePath("yt:ggggggggggg");
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   fs.writeFileSync(target, "x");
-  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, downloaded_at, created_at) VALUES ('yt:ggggggggggg', 'cached', ?, 1, 88, 0)").run(target);
+  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, downloaded_at, created_at) VALUES ('yt:ggggggggggg', 'cached', 1, 88, 0)").run();
   const ended = () => {
     throw new Error("세션이 끝났다");
   };

@@ -131,6 +131,9 @@ function isStaleMediaError(error: unknown) {
   return /HTTP Error (?:403|429)|unable to download fragment|fragment .{0,20}not found/i.test(msg);
 }
 
+/** 추출은 됐는데 그 미디어 주소가 403으로 막혔는가. 추출 단계의 403이나 경고 문장 속 403은 아니다 */
+const isMediaBlocked = (error: unknown) => isStaleMediaError(error) && /unable to download video data: HTTP Error 403/i.test(saidOf(error));
+
 // yt-dlp가 적는 문장으로만 구분하는 것. 바꿀 수 없는 문장이라 여기서 읽는다.
 // 거의 모든 줄이 "[youtube] 영상ID:"로 시작하므로 "youtube", 숫자 하나로는 구분하지 않는다(영상 ID에 429가 들 수 있다)
 // 봇 확인: 유튜브의 "Sign in to confirm you’re not a bot"과 yt-dlp가 붙이는 "requiring a captcha challenge" 문구
@@ -175,7 +178,9 @@ function faultReason(error: unknown) {
   if (/PO Token/i.test(msg)) return L.youtube.faultPotRequired();
   if (/only images are available/i.test(msg)) return L.youtube.faultImagesOnly();
   if (/requested format is not available/i.test(msg)) return L.youtube.faultFormatUnavailable();
+  const status = /HTTP Error (\d{3})/i.exec(msg)?.[1];
+  if (status) return L.youtube.faultHttp({ status });
   return L.youtube.faultFormatFailed();
 }
 
-export { NO_AUDIO_ONLY, saidOf, briefError, isAgeRestrictedError, isCookiesInvalidError, isVideoUnavailableError, isUpcomingError, isSkippedClientError, isClientFault, isStaleMediaError, codeOf, faultReason };
+export { NO_AUDIO_ONLY, saidOf, briefError, isAgeRestrictedError, isCookiesInvalidError, isVideoUnavailableError, isUpcomingError, isSkippedClientError, isClientFault, isStaleMediaError, isMediaBlocked, codeOf, faultReason };

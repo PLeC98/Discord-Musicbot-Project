@@ -11,7 +11,7 @@ import { Events, type Client } from "discord.js";
 import { fakeBot } from "../helpers/fake.ts";
 import { _tick, stopVitals } from "../../src/infra/vitals.ts";
 import { startStatusHistory, statusHistory } from "../../src/dashboard/status/history.ts";
-import { _reset, gateway, watchGateway } from "../../src/dashboard/status/gateway.ts";
+import { _reset, gateway, tokenRejected, watchGateway } from "../../src/dashboard/status/gateway.ts";
 import { processSummary } from "../../src/dashboard/status/processes.ts";
 import { sortProcesses } from "../../src/dashboard/status/process-order.ts";
 import { playerRows } from "../../src/dashboard/status/players.ts";
@@ -164,13 +164,18 @@ test("게이트웨이 로그: 열리기 전에 닫힌 것은 재연결될 때 wa
   assert.match(lines[1], /^30 .*원인=디스코드가 재연결을 요청함\(op 7\)/);
 });
 
-test("게이트웨이 로그: 재연결하지 않는 닫힘은 오류와 합쳐 error 한 줄", () => {
+test("게이트웨이 로그: 재연결하지 않는 닫힘은 오류와 합쳐 error 한 줄. 토큰 거절이면 한 줄을 더 남기고 알린다", () => {
   const lines = gatewayRun((client) => {
     client.emit(Events.ShardError, new Error("Authentication failed"), 0);
     client.emit(Events.Debug, destroying("none", 4004));
     client.emit(Events.ShardDisconnect, { code: 4004 }, 0);
   });
-  assert.deepEqual(lines, ["50 게이트웨이 연결이 닫혀 재연결하지 않음(샤드 0): 닫힘 코드 4004 AuthenticationFailed · Authentication failed"]);
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0], "50 게이트웨이 연결이 닫혀 재연결하지 않음(샤드 0): 닫힘 코드 4004 AuthenticationFailed · Authentication failed");
+  assert.match(lines[1], /^50 .*토큰/, "4004면 토큰을 바꾸는 곳까지 적는다");
+  assert.equal(tokenRejected(), true);
+  gatewayRun((client) => client.emit(Events.ShardDisconnect, { code: 4014 }, 0));
+  assert.equal(tokenRejected(), false, "다른 코드는 토큰 거절이 아니다");
 });
 
 test("자식 프로세스: 프로그램, 서버 이름, 작업. 재생, 다음 곡 작업인데 그 서버에 플레이어가 없으면 잔류 의심", () => {

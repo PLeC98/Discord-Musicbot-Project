@@ -37,7 +37,10 @@ const MAX_LIB_REJOINS = 5; // 라이브러리가 Ready 없이 자동으로 다�
 const RENEWED_WINDOW_MS = 30_000; // 4014 앞으로 이만큼 안에 받은 게이트웨이 새 세션은 그 4014의 원인으로 본다
 const UNKNOWN_CHANNEL = RESTJSONErrorCodes.UnknownChannel;
 const DO_NOT_RECONNECT = 4014; // 음성 서버의 닫힘 코드. 쫓겨났거나 옮겨졌다
+const RATE_LIMITED = 4021; // 음성 서버의 닫힘 코드. 요청 제한
 const CALL_TERMINATED = 4022; // 음성 서버의 닫힘 코드. 통화를 끝내 모두를 끊었다(스테이지 종료, 채널 삭제 등)
+// 디스코드 문서에서 재연결하지 말라고 명시한 닫힘 코드. 서둘러 재연결하지 않는다
+const HOLD_OFF: ReadonlySet<number> = new Set([DO_NOT_RECONNECT, RATE_LIMITED, CALL_TERMINATED]);
 const BOUNCE_FIX_GAP_MS = 10_000; // 되돌려 붙기 사이 최소 간격. 되돌림이 되풀이돼도 핑퐁이 되지 않게
 
 // 로그에 찍을 이름
@@ -64,6 +67,8 @@ class VoiceLink {
   /** 기다림, 복구의 세대. 바뀌면(새 기다림, 정리) 늦게 온 결과를 버린다 */
   gen = 0;
   waitTimer: NodeJS.Timeout | null = null;
+  /** 붙어 있던 연결이 Ready 상태에서 벗어난 뒤 라이브러리에 맡겨 두는 마감 시각(ms). 도중에 상태가 바뀌어도 늘리지 않는다 */
+  libDeadline: number | null = null;
   /** 기다림을 건 끊김의 닫힘 코드. 4014면 쫓겨났거나 옮겨진 것 */
   waitCloseCode: number | null = null;
   waitAt: number | null = null; // 끊겨 기다리기 시작한 때
@@ -82,6 +87,7 @@ class VoiceLink {
   // 기다리는 시간. 테스트가 줄인다
   waitStartMs = 5000; // 끊긴 뒤 라이브러리가 재연결을 시작하기(Signalling, Connecting)까지의 시간
   waitReadyMs = 20_000; // 재연결을 시작한 뒤 Ready까지의 시간
+  rejoinReplyMs = 2000; // 음성 서버가 닫힌 뒤 라이브러리가 보낸 참가 요청에 음성 서버 정보가 오기까지의 시간. 보통 1초 안에 온다
   recoveryRetryDelayMs = 3000; // 복구 시도 사이
   closeWaitMs = 1500; // 스테이지에서 빠진 뒤 닫힘 코드를 기다리는 시간
   attemptSpanMs = RECOVER_READY_MS + 3000; // 복구 시도 하나가 쓰는 시간의 하한(곧바로 실패해도 이만큼 뒤에 다음 시도)
@@ -243,8 +249,8 @@ class VoiceLink {
       this._onReady(oldState);
       return;
     }
-    if (this.state === "ready" && oldState.status === VoiceConnectionStatus.Ready && (newState.status === VoiceConnectionStatus.Signalling || newState.status === VoiceConnectionStatus.Connecting)) {
-      this._limitLibReconnect();
+    if (this.state === "ready" && (newState.status === VoiceConnectionStatus.Signalling || newState.status === VoiceConnectionStatus.Connecting)) {
+      this._limitLibReconnect(newState.status);
       return;
     }
     if (newState.status === VoiceConnectionStatus.Disconnected && this.state === "ready") {
@@ -347,20 +353,30 @@ class VoiceLink {
   }
 
   // 붙은 상태에서 라이브러리가 자동으로 다시 참가하거나 음성 서버에 다시 붙기 시작했다(Ready → Signalling, Connecting. Disconnected는 오지 않는다).
-  // 참가 요청에 응답이 없으면 그대로 멈춰 버리므로, 시간 안에 Ready가 안 되면 기다림이 끝났을 때처럼 처리한다. 옮겨질 때도 이 경로를 탄다(곧 Ready가 된다)
-  _limitLibReconnect() {
-    if (this.waitTimer) return;
+  // 참가 요청에 응답이 없으면 그대로 멈춰 버리므로, 시간 안에 Ready가 안 되면 기다림이 끝났을 때처럼 처리한다. 옮겨질 때도 이 경로를 탄다(곧 Ready가 된다).
+  // 연결이 닫힌 뒤의 재참가(Signalling)는 짧게 기다린다. 봇이 아직 그 채널에 있으면 디스코드는 음성 서버 정보를 보내지 않는다
+  _limitLibReconnect(status: VoiceConnectionStatus) {
+    const now = Date.now();
+    const deadline = this.libDeadline ?? now + this.waitReadyMs;
+    this._clearWait();
+    this.libDeadline = deadline;
+    const left = Math.max(0, deadline - now);
+    const closed = this.lastCloseCode !== null && !HOLD_OFF.has(this.lastCloseCode);
     const gen = ++this.gen;
-    this.waitTimer = setTimeout(() => {
-      this.waitTimer = null;
-      if (gen !== this.gen || this.state !== "ready" || this.player.connection?.state.status === VoiceConnectionStatus.Ready) return;
-      this._afterWait();
-    }, this.waitReadyMs);
+    this.waitTimer = setTimeout(
+      () => {
+        this.waitTimer = null;
+        if (gen !== this.gen || this.state !== "ready" || this.player.connection?.state.status === VoiceConnectionStatus.Ready) return;
+        this._afterWait();
+      },
+      closed && status === VoiceConnectionStatus.Signalling ? Math.min(this.rejoinReplyMs, left) : left,
+    );
   }
 
   _clearWait() {
     if (this.waitTimer) clearTimeout(this.waitTimer);
     this.waitTimer = null;
+    this.libDeadline = null;
   }
 
   // 기다려도 재연결되지 않았다. 봇이 채널에 없으면(퇴장 알림이 아직 안 옴) 빠진 것으로, 있으면 우리가 재연결한다
@@ -438,10 +454,10 @@ class VoiceLink {
     log.warn(L.voice.recoveryGatewayWait({ channel: this._label() }));
   }
 
-  // 한 번 재연결해 본다. 됐으면 true. 채널에서는 나가지 않는다.
-  // 디스코드가 봇을 이 채널에 있다고 보는 동안은 같은 채널 참가에 응답하지 않으므로, 연결이 받아 둔 음성 서버 정보로 음성 서버에 재연결한다.
-  // 디스코드가 봇을 채널에서 뺐으면(게이트웨이가 끊겼던 것) 그 정보는 쓸 수 없어 옛 연결을 버리고 새로 참가한다.
-  // 디스코드와 통신이 되는데도 재연결이 실패했으면 그 정보가 만료된 것이라 다음부터 새로 참가한다(응답이 없으면 _unstick이 푼다).
+  // 한 번 재연결해 본다. 성공하면 true.
+  // 디스코드가 봇이 이 채널에 있다고 보는 동안은 같은 채널 참가에 응답하지 않으므로, 연결이 받아 둔 음성 서버 정보로 음성 서버에 재연결한다(채널에서 나가지 않는다).
+  // 그 정보를 쓸 수 없으면(음성 서버가 거절했거나, 디스코드와 통신이 되는데도 제한 시간 안에 못 붙었거나, 받아 둔 것이 없으면) 채널에서 나갔다가 새로 참가해 새 세션을 받는다.
+  // 디스코드가 봇을 채널에서 뺐으면(게이트웨이가 끊겼던 것) 나가기 요청 없이 새로 참가한다.
   // 디스코드에 조회하는 사이 정리됐으면(active가 false) 아무것도 하지 않는다. 그 뒤에 만든 연결은 정리할 곳이 없다
   async _rejoin(active: () => boolean) {
     const connection = this.player.connection;
@@ -449,19 +465,10 @@ class VoiceLink {
     if (!active()) return false;
     try {
       if (connection && this._mayReattach(at) && this._reattach(connection)) {
-        log.debug(L.voice.recoveryReattach({ attempt: this.recoveryAttempts, channel: this._label() }));
-        try {
-          await this.lib.entersState(connection, VoiceConnectionStatus.Ready, RECOVER_READY_MS);
-        } catch (error) {
-          // 제한 시간 안에 응답이 없었다. 곧바로 난 실패(네트워크가 아직 불안정)는 정보가 낡은 것이 아니다
-          if (at !== undefined && error instanceof Error && error.name === "AbortError") this.reattachRefused = true;
-          throw error;
-        }
-      } else {
-        log.debug(L.voice.recoveryRejoin({ attempt: this.recoveryAttempts, channel: this._label() }));
-        this._drop({ leave: false });
-        await this._join(RECOVER_READY_MS);
+        if (await this._reattached(connection, at !== undefined)) return true;
+        if (!active()) return false;
       }
+      await this._joinAfresh(at);
       return true;
     } catch (error) {
       // 중간 시도의 실패. 다음 시도가 받고, 끝내 못 붙으면 포기 줄이 남긴다
@@ -469,6 +476,37 @@ class VoiceLink {
       this.lastRecoveryError = messageOf(error);
       return false;
     }
+  }
+
+  // 받아 둔 정보로 시도한 재연결이 Ready가 되기를 기다린다. 성공하면 true, 음성 서버가 거절했으면(4006 세션 무효 등) false.
+  // 1006(코드 없이 끊김)은 네트워크 탓일 수 있어 거절로 보지 않는다
+  async _reattached(connection: VoiceConnection, reachable: boolean) {
+    log.debug(L.voice.recoveryReattach({ attempt: this.recoveryAttempts, channel: this._label() }));
+    const { promise: refused, resolve } = Promise.withResolvers<false>();
+    const onClose = (code: number | null) => {
+      if (code !== null && code >= 4000 && !HOLD_OFF.has(code)) resolve(false);
+    };
+    this.closeWaiters.push(onClose);
+    try {
+      const ready = await Promise.race([this.lib.entersState(connection, VoiceConnectionStatus.Ready, RECOVER_READY_MS).then(() => true), refused]);
+      if (!ready) this.reattachRefused = true;
+      return ready;
+    } catch (error) {
+      // 제한 시간 안에 응답이 없었다. 곧바로 난 실패(네트워크가 아직 불안정)는 정보가 만료된 탓이 아니다
+      if (reachable && error instanceof Error && error.name === "AbortError") this.reattachRefused = true;
+      throw error;
+    } finally {
+      this.closeWaiters = this.closeWaiters.filter((one) => one !== onClose);
+    }
+  }
+
+  // 기존 연결을 버리고 새로 참가한다. at은 디스코드가 보는 봇의 채널. 아직 이 채널이면 나가기 요청을 먼저 보낸다
+  async _joinAfresh(at: string | null | undefined) {
+    log.debug(L.voice.recoveryRejoin({ attempt: this.recoveryAttempts, channel: this._label() }));
+    const leave = typeof at === "string" && at === this.player.voiceChannel?.id;
+    if (leave) this.selfLeave = at;
+    this._drop({ leave });
+    await this._join(RECOVER_READY_MS);
   }
 
   // 캐시된 음성 서버 정보로 재연결해도 되는지 확인한다. 디스코드가 봇을 이 채널에 있다고 보거나 조회하지 못했고(at이 undefined), 이번 복구에서 그 정보가 만료됐다고 보지 않았다
@@ -741,7 +779,7 @@ class VoiceLink {
     return connection;
   }
 
-  // 지금 연결을 떼어 파기한다. 붙기에 실패했으면 나가기 요청을 보내고, 재연결 전이면 보내지 않는다(보내면 디스코드가 봇을 채널에서 뺀다)
+  // 지금 연결을 떼어 파기한다. 붙기에 실패했으면 나가기 요청을 보내고, 재연결 전이면 새 세션이 필요할 때만 보낸다(보내면 디스코드가 봇을 채널에서 뺀다)
   _drop({ leave }: { leave: boolean }) {
     const connection = this._detach();
     if (!connection || connection.state.status === VoiceConnectionStatus.Destroyed) return;

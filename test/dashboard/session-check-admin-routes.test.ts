@@ -161,7 +161,7 @@ function seedCached(key: string) {
   const file = audioCache.getFilePath(key);
   fs.writeFileSync(file, "x".repeat(1000));
   audioCache.recordDownloadStart(key, { title: key });
-  audioCache.recordDownloadComplete(key, file, 1000, { title: key });
+  audioCache.recordDownloadComplete(key, 1000, { title: key });
   return file;
 }
 

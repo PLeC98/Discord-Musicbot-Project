@@ -16,7 +16,7 @@ import { anonTokenExpiresAt } from "../../sources/spotify.ts";
 import { potServerUrl } from "../../sources/youtube/pot-server.ts";
 import type { LinkRow } from "../contract/admin.ts";
 import { plain, rule, type RuleProblem } from "../../rules/rule-problem.ts";
-import { gateway } from "./gateway.ts";
+import { gateway, tokenRejected } from "./gateway.ts";
 import { acoustidBlock } from "../../usecases/track-lookup.ts";
 
 /** 지난 1시간 호출하지 않았으면 쉰다 */
@@ -100,11 +100,12 @@ function judged(id: Service): Pick<LinkRow, "state" | "latencyMs" | "lastOkAt" |
   return { state: slow ? "slow" : "ok", latencyMs: last.ms, lastOkAt, error: null, note: fails ? rule("link-recent-fails", { total: status.recent.length, fails }) : noteOf(id) };
 }
 
-/** 디스코드: 게이트웨이에 연결돼 있으면 정상(지연은 하트비트), 재연결 중이면 실패 */
+/** 디스코드: 게이트웨이에 연결돼 있으면 정상(지연은 하트비트), 재연결 중이거나 봇 토큰이 거절됐으면 실패 */
 function discordRow(client: Client): LinkRow {
   const { reconnects, retryAttempt } = gateway();
   const note = reconnects ? rule("link-reconnects", { count: reconnects }) : null;
   const base = { id: "discord", group: "play" as const };
+  if (tokenRejected()) return { ...base, state: "fail", latencyMs: null, lastOkAt: null, error: rule("link-key-rejected"), note };
   if (retryAttempt) return { ...base, state: "fail", latencyMs: null, lastOkAt: null, error: rule("link-reconnecting", { attempt: retryAttempt }), note };
   const ready = client.isReady();
   return { ...base, state: ready ? "ok" : "idle", latencyMs: ready && client.ws.ping >= 0 ? client.ws.ping : null, lastOkAt: ready ? Date.now() : null, error: null, note };
@@ -122,8 +123,11 @@ function potokenRow(): LinkRow {
 
 function linkRows(client: Client): LinkRow[] {
   const used = usedSourceTypes();
+  // 자동재생을 껐으면 곡을 고르는 데만 쓰는 서비스와 AI 보조는 호출하지 않는다
+  const { enabled } = genres();
   const rows = ROWS.map(({ id, group }): LinkRow => {
-    const off = offReason(id, used);
+    const idle = !enabled && (id === "ai" || SOURCE_TYPE[id] !== undefined);
+    const off = idle ? rule("link-off") : offReason(id, used);
     if (off) return { id, group, state: "off", latencyMs: null, lastOkAt: linkStatus(id)?.lastOkAt ?? null, error: null, note: off, hint: HINT[id] ?? null };
     return { id, group, ...judged(id), hint: HINT[id] ?? null };
   });

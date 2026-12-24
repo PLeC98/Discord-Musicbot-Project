@@ -55,6 +55,7 @@ function makePlayer({ loop = "off", current = null, queue = [], history = [] }: 
       autoplay: "off",
       _endReason: null,
       _stopWith: Player.prototype._stopWith,
+      reconnect: { end: () => false },
       _clearSilentStop: Player.prototype._clearSilentStop,
       _silentStop: null,
       _restartsOnPrevious: Player.prototype._restartsOnPrevious,

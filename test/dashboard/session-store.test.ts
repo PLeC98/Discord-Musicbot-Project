@@ -16,7 +16,7 @@ import { SqliteSessionStore, SESSION_MAX_MS } from "../../src/dashboard/session-
 import { fake } from "../helpers/fake.ts";
 import sink from "../../src/infra/log/sink.ts";
 import * as secrets from "../../src/store/secrets.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "musicbot-sess-"));
 const stores: SqliteSessionStore[] = [];

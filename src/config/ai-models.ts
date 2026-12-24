@@ -40,7 +40,6 @@ type Profile = {
   modelId: string;
   providerBaseId?: string;
   displayName?: string;
-  displayNameI18n?: { ko?: string };
   recommendedTokenizer?: string;
   limits?: { maxOutputTokens?: number; contextWindowTokens?: number };
   capabilities?: string[];
@@ -107,7 +106,7 @@ function modelsOf(registry: string, snapshot: Snapshot = load()): ModelSummary[]
     out.push({
       id,
       modelId: profile.modelId,
-      name: profile.displayNameI18n?.ko || profile.displayName || profile.modelId,
+      name: profile.displayName || profile.modelId,
       tokenizer: profile.recommendedTokenizer || null,
       maxOutputTokens: profile.limits?.maxOutputTokens ?? null,
       contextWindowTokens: profile.limits?.contextWindowTokens ?? null,

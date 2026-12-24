@@ -16,6 +16,8 @@ const MAX_TEXT = 128; // 디스코드 활동 문구 길이 상한
 // 문구를 바꾸는 간격(초). 비우면 기본값(기본 설정 문서와 같다), 그보다 짧게는 돌리지 않는다
 const INTERVAL_DEFAULT = 60;
 const INTERVAL_MIN = 10;
+// 하루. 타이머 한도(약 24일)를 넘기면 대기 없이 계속 실행된다
+const INTERVAL_MAX = 86_400;
 
 // "MM-DD ~ MM-DD" / "HH:MM ~ HH:MM". 비교가 문자열 비교라 두 자리로 적지 않으면
 // 형식이 틀린 게 아니라 "엉뚱한 날에 걸린다". 그래서 모양까지 본다.
@@ -64,10 +66,10 @@ const message = z.preprocess(
   ),
 );
 
-const messages = z.array(message, { error: "status-no-messages" }).min(1, { error: "status-no-messages" });
+const messages = z.array(message, { error: "status-no-messages" });
 
 const entry = z
-  .object({ date: range("date"), lunar: range("lunar"), time: range("time"), messages }, { error: "status-entry-empty" })
+  .object({ date: range("date"), lunar: range("lunar"), time: range("time"), messages: messages.min(1, { error: "status-no-messages" }) }, { error: "status-entry-empty" })
   // 조건이 하나도 없으면 항상 맞아서 아래 항목이 전부 죽는다. 손으로 고치다 범위만 지우면 밟는다
   .superRefine((one, ctx) => {
     if (!one || typeof one !== "object" || Array.isArray(one)) return; // 표가 아니면 위에서 이미 알렸다
@@ -88,13 +90,16 @@ const special = z
 const statusFile = z.preprocess(
   plain,
   z.object({
-    interval: present((v) => Number(v) >= INTERVAL_MIN, coded("status-interval", { min: INTERVAL_MIN })),
-    messages,
+    // 끄면 문구는 그대로 두고 활동을 걸지 않는다. 없으면 켜짐
+    enabled: present((v) => typeof v === "boolean", "status-enabled"),
+    interval: present((v) => Number(v) >= INTERVAL_MIN && Number(v) <= INTERVAL_MAX, coded("status-interval", { min: INTERVAL_MIN, max: INTERVAL_MAX })),
+    // 비워 두면 맞는 일정이 없을 때 활동을 걸지 않는다
+    messages: messages.nullish(),
     special,
   }),
 );
 
-/** 상태 설정의 문제 목록. 없으면 빈 배열. 위치 값은 special 아래 문구의 이름(name, 평소 문구면 없다) */
+/** 상태 설정의 문제 목록. 없으면 빈 배열. 위치 값은 special 아래 문구의 이름(name, 기본 문구면 없다) */
 function statusProblems(data: unknown): RuleProblem[] {
   return problemsOf(statusFile, data, (path) => ({ name: path[0] === "special" && path[1] !== undefined ? String(path[1]) : undefined }));
 }

@@ -10,6 +10,7 @@ const discord = {
   gatewayDisconnected: ({ shardId, cause }: { shardId: number; cause: string }) => `게이트웨이 연결 끊김(샤드 ${shardId}): ${cause}. 재연결 중`,
   gatewayReconnecting: ({ attempt }: { attempt: number }) => `게이트웨이 연결이 끊겨 재연결 중(${attempt}번째 시도)`,
   gatewayClosed: ({ shardId, code, closeName, firstError }: { shardId: number; code: number; closeName: string; firstError: string }) => `게이트웨이 연결이 닫혀 재연결하지 않음(샤드 ${shardId}): 닫힘 코드 ${code}${closeName}${firstError}`,
+  gatewayTokenRejected: () => `디스코드가 봇 토큰을 거절함. 개발자 포털에서 토큰을 초기화했으면 대시보드 운영자 패널 일반 탭의 접속 정보에 새 토큰을 입력하세요. 토큰을 .env나 환경 변수로 정했으면 그 값을 바꾸고 봇을 다시 시작하세요`,
   gatewayReasonReconnect: () => `디스코드가 재연결을 요청함(op 7)`,
   gatewayReasonZombie: () => `하트비트 응답 없음`,
   gatewayReasonDisconnected: () => `디스코드가 끊음`,

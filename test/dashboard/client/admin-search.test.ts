@@ -12,7 +12,7 @@ import { TUNABLES } from "../../../src/rules/tunables.ts";
 
 const TABS = [
   { id: "settings", label: "일반", icon: "tune" },
-  { id: "youtube", label: "유튜브", icon: "smart_display" },
+  { id: "playback", label: "재생", icon: "play_circle" },
   { id: "keys", label: "API 키", icon: "key" },
   { id: "backup", label: "백업 및 초기화", icon: "settings_backup_restore" },
 ] as const;
@@ -20,10 +20,10 @@ const TABS = [
 test("보이는 탭과 그 탭의 운영 설정값, 카드만 넣는다. 운영 설정값의 행은 data-tunable로, 카드는 data-search로 데려간다", () => {
   const entries = searchEntries(TABS);
   const tabs = new Set(entries.map((e) => e.tab));
-  assert.deepEqual([...tabs].sort(), ["backup", "keys", "settings", "youtube"]);
+  assert.deepEqual([...tabs].sort(), ["backup", "keys", "playback", "settings"]);
   const bgutil = entries.find((e) => e.id === "tunable:BGUTIL_ENABLED");
   assert.equal(bgutil?.target, '[data-tunable="BGUTIL_ENABLED"]');
-  assert.equal(bgutil?.where[0], "유튜브");
+  assert.equal(bgutil?.where[0], "재생");
   assert.ok(entries.some((e) => e.target === '[data-search="reset"]'));
   assert.ok(entries.some((e) => e.id.startsWith("service-key:")));
   assert.ok(!entries.some((e) => e.tab === "appearance"), "숨은 탭의 항목은 없다");

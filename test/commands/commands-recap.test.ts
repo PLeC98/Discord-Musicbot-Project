@@ -10,6 +10,7 @@ import type { ButtonInteraction } from "discord.js";
 import { command, run } from "../helpers/commands.ts";
 import { openTempStore } from "../helpers/temp-store.ts";
 import { fakeBot } from "../helpers/fake.ts";
+import * as userSettings from "../../src/store/user-settings.ts";
 import { textFor } from "../../src/ui/text/index.ts";
 import { recapPanel, type RecapView } from "../../src/ui/recap-panel.ts";
 import { routes, _internals } from "../../src/discord/interactions/recap-handler.ts";
@@ -100,6 +101,21 @@ test("/recap을 서버에서 대상 없이 실행하면 내 리캡을 서버 표
   const shown = JSON.stringify(sent[0]);
   assert.match(shown, /### \S+ 철수 - /);
   assert.match(shown, /내 청취 기록이 꺼져 있어요/);
+});
+
+test("내 기록이 꺼진 리캡을 본 뒤 기록을 켜고 /recap을 다시 열면 바로 기록이 켜진 리캡을 보여 준다", async () => {
+  const open = async () => {
+    const { it, sent } = dm({ user: { id: "u-later" }, options: { getString: () => null } });
+    await run(await command("recap"), it, fakeBot());
+    return JSON.stringify(sent[0]);
+  };
+  assert.match(await open(), /내 청취 기록이 꺼져 있어요/);
+  userSettings.setListening("u-later", { on: true, deletedAt: null });
+  // 정리 경계를 지금으로 두면 끝난 기간은 조회하지 않는다(조회 워커를 띄우지 않게)
+  userSettings.raiseKeptSince("u-later", Date.now());
+  const after = await open();
+  assert.doesNotMatch(after, /꺼져 있어요/);
+  assert.match(after, /아직 리캡을 만들 만큼 듣지 않았어요/);
 });
 
 test("분기 버튼은 그 리캡 시간대의 가장 최근에 끝난 분기로 가고, 이전 화면의 이미지 첨부를 비운다", async () => {

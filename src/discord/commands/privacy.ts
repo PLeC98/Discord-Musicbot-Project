@@ -16,8 +16,8 @@ import type { Retention } from "../../rules/listening.ts";
 /** 패널을 연 상호작용(명령, 패널의 버튼) */
 type Opener = ChatInputCommandInteraction | ButtonInteraction | StringSelectMenuInteraction;
 
-/** confirm이 있으면 그 확인 화면을, shrinkTo가 있으면 보관 기간 줄이기 확인 화면을 그린다 */
-const panelView = (interaction: Opener, confirm: PrivacyConfirm | null = null, shrinkTo: Retention | null = null) => privacyPanel(privateText(interaction), { state: personalState(interaction.user.id), confirm, retention: userSettings.retentionOf(interaction.user.id), shrinkTo, guildId: interaction.guildId });
+/** confirm이 있으면 그 확인 화면을, shrinkTo가 있으면 보관 기간 줄이기 확인 화면을 그린다. cancelTo는 켜기 확인의 취소 버튼 custom_id */
+const panelView = (interaction: Opener, confirm: PrivacyConfirm | null = null, shrinkTo: Retention | null = null, cancelTo: string | null = null) => privacyPanel(privateText(interaction), { state: personalState(interaction.user.id), confirm, retention: userSettings.retentionOf(interaction.user.id), shrinkTo, guildId: interaction.guildId, cancelTo });
 
 const exported: AnywhereCommand = {
   help: { section: "channel", tier: "everyone" },

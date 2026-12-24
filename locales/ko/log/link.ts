@@ -5,6 +5,7 @@
 
 const link = {
   hlsSequenceTooBig: ({ value }: { value: string }) => `HLS 순번이 다룰 수 있는 크기를 넘음(${value})`,
+  liveHlsPlaylistStale: ({ url }: { url: string }) => `라이브 HLS 목록에 새 세그먼트가 없음: ${url}`,
   liveHlsPlaylistEnded: ({ url }: { url: string }) => `라이브 HLS의 목록이 끝남: ${url}`,
   hlsSegmentTailNotBlock: ({ bytes }: { bytes: number }) => `HLS 세그먼트의 끝이 블록이 되지 않아 마지막 ${bytes}바이트를 버림(암호문이 잘림)`,
   hlsSegmentTailDecryptFailed: ({ bytes }: { bytes: number }) => `HLS 세그먼트의 끝을 복호화하지 못해 마지막 ${bytes}바이트를 버림(패딩이 맞지 않음)`,

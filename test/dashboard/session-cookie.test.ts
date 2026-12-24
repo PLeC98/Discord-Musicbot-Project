@@ -15,7 +15,7 @@ import { createSessionMiddleware } from "../../src/dashboard/index.ts";
 import { sessionCookieName } from "../../src/dashboard/cookies.ts";
 import { SqliteSessionStore } from "../../src/dashboard/session-store.ts";
 import * as secrets from "../../src/store/secrets.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 import { listenForFetch, baseUrl } from "../helpers/listen.ts";
 import { useAppId } from "../../src/infra/app-id.ts";
 useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID

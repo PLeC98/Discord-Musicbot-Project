@@ -53,8 +53,8 @@ export function useListDetailLayout(paneEl: Ref<HTMLElement | null>) {
     const gap = parseFloat(getComputedStyle(paneEl.value).columnGap) || 0;
     return paneBox.left.value + rem(20) + gap <= dockBox.left.value + 0.5;
   });
-  /** 2열일 때 목록 카드: 제자리에 붙고, 길면 그 안에서 스크롤된다 */
-  const listCardClass = computed(() => (twoPane.value ? ["sticky top-(--gap-out) flex flex-col", besideDock.value ? "max-h-[calc(var(--desk-h)-var(--gap-out)*2)] -mb-(--player)" : "max-h-[calc(var(--desk-h)-var(--gap-out)*2-var(--player))]"] : []));
+  /** 2열일 때 목록 카드: 제자리에 붙고, 길면 그 안에서 스크롤된다(그때 헤더 높이가 줄어들지 않게 한다) */
+  const listCardClass = computed(() => (twoPane.value ? ["sticky top-(--gap-out) flex flex-col [&>header]:shrink-0", besideDock.value ? "max-h-[calc(var(--desk-h)-var(--gap-out)*2)] -mb-(--player)" : "max-h-[calc(var(--desk-h)-var(--gap-out)*2-var(--player))]"] : []));
   /** 2열일 때의 열 나누기(목록 20rem) */
   const paneClass = computed(() => (twoPane.value ? "grid grid-cols-[20rem_minmax(0,1fr)] items-start gap-(--gap-in)" : ""));
   return { twoPane, besideDock, listCardClass, paneClass };

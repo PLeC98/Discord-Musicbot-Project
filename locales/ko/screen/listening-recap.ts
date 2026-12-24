@@ -52,12 +52,13 @@ const periods = {
   short: { month: (m: number) => `${m}월`, quarter: (q: number) => `${q}분기`, year: (y: number) => `${y}년` },
 };
 
-/** 열리지 않은 리캡. need: 더 들어야 하는 시간, progress: 진행 바의 이름 */
+/** 열리지 않은 리캡. need: 더 들어야 하는 시간, progress: 진행 바의 이름, settings: 내 청취 기록 설정으로 가는 버튼 */
 const states = {
   closed: "아직 리캡을 만들 만큼 듣지 않았어요.",
   need: (time: string) => `${time} 더 들으면 열려요.`,
   progress: "리캡이 열리기까지",
   off: "청취 기록이 꺼져 있어요.",
+  settings: "설정",
   loadFailed: "리캡을 불러오지 못했어요.",
 };
 

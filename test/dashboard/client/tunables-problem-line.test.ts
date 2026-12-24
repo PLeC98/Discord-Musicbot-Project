@@ -41,7 +41,7 @@ test("감싼 문제의 이유(cause)는 안쪽부터 변환해 바깥 문장에 
 test("저장 거절에서 틀린 값이 든 탭(저장 바가 옮겨 갈 곳). 이름을 모르는 실패면 빈 목록", () => {
   const failed = (problems: RuleProblem[]) => ({ response: { data: problemBody("config-invalid", {}, { errors: problems.map((one) => ({ code: "config-invalid" as const, rule: one })) }) } });
   const reason = rule("integer");
-  assert.deepEqual(tabsOf(failed([tuneProblem("YTDLP_CLIENT_FAILS", "x", reason), tuneProblem("YTDLP_CLIENT_WINDOW", "y", reason), tuneProblem("EMBED_COLOR", "z", rule("color"))])), ["youtube", "appearance"]);
+  assert.deepEqual(tabsOf(failed([tuneProblem("YTDLP_CLIENT_FAILS", "x", reason), tuneProblem("YTDLP_CLIENT_WINDOW", "y", reason), tuneProblem("EMBED_COLOR", "z", rule("color"))])), ["playback", "appearance"]);
   assert.deepEqual(tabsOf(failed([rule("tune-unknown-key", { key: "NOPE" }), tuneProblem("NOPE", "1", reason)])), []);
   assert.deepEqual(tabsOf({ response: { data: problemBody("config-changed") } }), []);
 });

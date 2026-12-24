@@ -6,12 +6,19 @@
 // 로그 언어를 고르며 남긴 알림도 여기서 찍는다. 설정 문제로 멈추기 전이라 .env를 고친 직후에도 보인다
 import { EXIT } from "./exit-codes.ts";
 import { takeLogLanguageNotice } from "../infra/log/choose-language.ts";
+import { connectionProblem } from "../config/connection.ts";
 import { L } from "../infra/log/text.ts";
 import { logLanguage } from "../rules/languages.ts";
 import type { LogText } from "../infra/log/log-text.ts";
 
 type Checked = { warnings: LogText[]; problems: LogText[] };
 type Out = { warn(line: LogText): unknown; error(line: LogText): unknown };
+
+/** 설정의 문제에 연결 파일과 키 파일의 문제를 더한 것. 두 파일을 고치는 명령(pnpm run setup:bot)은 더하지 않고 검사한다 */
+function withConnection({ warnings, problems }: Checked): Checked {
+  const trouble = connectionProblem();
+  return { warnings, problems: trouble ? [...problems, trouble] : problems };
+}
 
 function stopOnConfigProblems(config: Checked, out: Out, exit: (code: number) => void = (code) => process.exit(code)) {
   const notice = takeLogLanguageNotice();
@@ -22,4 +29,4 @@ function stopOnConfigProblems(config: Checked, out: Out, exit: (code: number) =>
   exit(EXIT.badSetup);
 }
 
-export { stopOnConfigProblems };
+export { stopOnConfigProblems, withConnection };

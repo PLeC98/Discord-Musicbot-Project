@@ -27,16 +27,6 @@ const LINE_NAMES: Names = { index: { arg: false }, genre: { arg: false }, title:
 /** 프롬프트 섹션의 이름(목록 위치, 장르는 한 요청에 하나라 프롬프트에서도 쓴다) */
 const PROMPT_NAMES: Names = { list: { arg: false }, genre: { arg: false } };
 
-/** 옛 한글 이름 → 새 이름(남아 있으면 검사가 알린다) */
-const GONE_NAMES: Record<string, string> = {
-  번호: "{{index}}",
-  장르: "{{genre}}",
-  제목: "{{title}}",
-  길이분: "{{duration::m}}",
-  길이초: "{{duration::s}}",
-  목록: "{{list}}",
-};
-
 const OPEN = "{{";
 const CLOSE = "}}";
 const EXIST = "#if-exist";
@@ -133,11 +123,10 @@ function parseAt(text: string, names: Names, offset: number, problems: Problem[]
     const name = (cut < 0 ? word : word.slice(0, cut)).trim();
     const arg = cut < 0 ? null : word.slice(cut + 2);
     const spec = names[name];
-    const now = GONE_NAMES[name];
     const known = Object.keys(names)
       .map((n) => `{{${n}}}`)
       .join(", ");
-    if (!spec) problems.push({ at, end, rule: now ? rule("format-renamed", { name, now }) : rule("format-unknown-name", { raw, known }) });
+    if (!spec) problems.push({ at, end, rule: rule("format-unknown-name", { raw, known }) });
     else if (arg !== null && !spec.arg) problems.push({ at, end, rule: rule("format-no-arg", { name }) });
     here().push({ kind: "mark", name, arg, raw, at });
   }
@@ -178,5 +167,5 @@ function formatDuration(seconds: number | null | undefined, format: string | nul
   return (format ?? "m:ss").replace(/mm|ss|h|m|s/g, (part) => parts[part]);
 }
 
-export { LINE_NAMES, PROMPT_NAMES, GONE_NAMES, parseFormat, renderNodes, usesName, formatDuration };
+export { LINE_NAMES, PROMPT_NAMES, parseFormat, renderNodes, usesName, formatDuration };
 export type { Problem, Node, Values, Names };

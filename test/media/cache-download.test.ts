@@ -162,7 +162,10 @@ test("유튜브: yt-dlp로 임시 파일에 다운로드해 최종 경로로 올
   const { url, options } = calls.ytdlp[0];
   assert.equal(url, track.audioUrl);
   assert.match(path.basename(options.output), /\.tmp-\d+-[0-9a-f]{8}\.opus$/, "임시 경로에 다운로드한다");
-  assert.deepEqual({ format: options.format, matchFilter: options.matchFilter, extractAudio: options.extractAudio, audioFormat: options.audioFormat, writeInfoJson: options.writeInfoJson, preferFreeFormats: (options as Record<string, unknown>).preferFreeFormats }, { format: "bestaudio/best", matchFilter: "!is_live", extractAudio: true, audioFormat: "opus", writeInfoJson: true, preferFreeFormats: true });
+  assert.deepEqual({ format: options.format, matchFilter: options.matchFilter, extractAudio: options.extractAudio, audioFormat: options.audioFormat, preferFreeFormats: (options as Record<string, unknown>).preferFreeFormats }, { format: "bestaudio/best", matchFilter: "!is_live", extractAudio: true, audioFormat: "opus", preferFreeFormats: true });
+  assert.equal(options.writeInfoJson, undefined, "전체 정보는 막 끝난 방송이면 100MB를 넘는다");
+  assert.equal(options.printToFile?.[1], `${options.output}.info.json`);
+  for (const field of ["title", "duration", "url", "extractor_key", "format_id", "protocol", "acodec"]) assert.match(options.printToFile![0], new RegExp(`[{,]${field}[,}]`), field);
   assert.deepEqual(options.postprocessorArgs, audioConvert.ytdlpPostprocessorArgs());
   assert.equal(options.concurrentFragments, 2, "유튜브 세그먼트는 둘씩(넷부터 401)");
   assert.deepEqual(calls.sponsor, [{ title: "곡 aaaaaaaaaaa", guildId: "g1" }], "다운로드 전에 SponsorBlock을 확보한다(제목을 고치기 전)");
@@ -247,7 +250,7 @@ test("사운드클라우드: 제 주소로, 사운드클라우드 출처가 다�
 
   assert.equal(calls.ytdlp[0].url, "https://soundcloud.com/a/b");
   assert.equal((calls.ytdlp[0].options as { via?: string }).via, "soundcloud");
-  assert.equal(calls.ytdlp[0].options.writeInfoJson, true, "다운로드 옵션은 유튜브와 같다");
+  assert.equal(calls.ytdlp[0].options.printToFile?.[1], `${calls.ytdlp[0].options.output}.info.json`, "다운로드 옵션은 유튜브와 같다");
   assert.equal(calls.ytdlp[0].options.concurrentFragments, 4, "사운드클라우드 세그먼트는 넷씩");
   assert.equal(track.title, "SC", "유튜브가 아니면 제목을 안 고친다");
 });
@@ -272,7 +275,7 @@ test("다른 쪽이 먼저 받아 둔 파일이면 버린 쪽의 버전으로 �
     // 다운로드하는 사이 다른 쪽이 같은 파일을 올리고 기록했다
     fs.writeFileSync(file, "theirs");
     audioCache.recordDownloadStart("yt:dupdupdup01", track);
-    audioCache.recordDownloadComplete("yt:dupdupdup01", file, 6, track, { audioVersion: "lmt:theirs" });
+    audioCache.recordDownloadComplete("yt:dupdupdup01", 6, track, { audioVersion: "lmt:theirs" });
   };
 
   await downloader().downloadTrack(track);

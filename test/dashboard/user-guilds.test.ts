@@ -12,7 +12,7 @@ import { userGuilds, memberGuildIds, forgetGuilds, _resetUserGuilds, KEEP_MS, ID
 import type { Request } from "express";
 import sink from "../../src/infra/log/sink.ts";
 import { userGuildsFixture } from "../helpers/user-guilds.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 import * as secrets from "../../src/store/secrets.ts";
 import type { DiscordHttp } from "../../src/dashboard/discord-api.ts";
 

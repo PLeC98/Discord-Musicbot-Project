@@ -11,7 +11,7 @@ import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "config" });
 import config from "../config/index.ts";
 import { codedError } from "../rules/error-kind.ts";
-import { isSecretsKey } from "../rules/secrets-key.ts";
+import { deriveKey, isSecretsKey, keyIdOf } from "../infra/secret-key.ts";
 import { settingsDb } from "./settings-db.ts";
 import { L } from "../infra/log/text.ts";
 
@@ -35,22 +35,17 @@ type Status = { saved: boolean; updatedAt: number | null; last4: string | null; 
 type Row = { name: string; format: number; key_id: string; provider: string; endpoint: string; iv: Buffer; tag: Buffer; ciphertext: Buffer; last4: string; updated_at: number };
 
 // 키에서 파생한 것. 같은 키면 다시 계산하지 않는다. 암호 키는 용도마다 따로다(비밀값, 로그인 세션의 디스코드 토큰)
-let derived: { raw: string; ikm: Buffer; id: string; enc: Map<string, Buffer> } | null = null;
+let derived: { raw: string; id: string; enc: Map<string, Buffer> } | null = null;
 // 테스트: 정하면 config 대신 이 키를 쓴다
 let keyOverride: string | null = null;
-
-const expand = (ikm: Buffer, info: string, bytes: number) => Buffer.from(crypto.hkdfSync("sha256", ikm, Buffer.alloc(0), info, bytes));
 
 function keys(purpose = "secrets") {
   const raw = keyOverride ?? config.secrets.key;
   if (!raw) throw codedError("SECRETS_KEY_MISSING", L.config.secretsUnavailable());
-  if (derived?.raw !== raw) {
-    const ikm = Buffer.from(raw, "base64");
-    derived = { raw, ikm, id: expand(ikm, "musicbot secrets v1 key-id", 8).toString("hex"), enc: new Map() };
-  }
+  if (derived?.raw !== raw) derived = { raw, id: keyIdOf(raw), enc: new Map() };
   let enc = derived.enc.get(purpose);
   if (!enc) {
-    enc = expand(derived.ikm, `musicbot ${purpose} v1 encrypt`, 32);
+    enc = deriveKey(raw, `musicbot ${purpose} v1 encrypt`, 32);
     derived.enc.set(purpose, enc);
   }
   return { enc, id: derived.id };
@@ -174,21 +169,21 @@ function openBlob(purpose: string, blob: Buffer, bound: string): string | null {
 function sessionSecret(): string {
   const raw = keyOverride ?? config.secrets.key;
   if (!raw || !isSecretsKey(raw)) throw codedError("SECRETS_KEY_MISSING", L.config.secretsUnavailable());
-  return expand(Buffer.from(raw.trim(), "base64"), "musicbot session-cookie v1 sign", 32).toString("hex");
+  return deriveKey(raw, "musicbot session-cookie v1 sign", 32).toString("hex");
 }
 
 /** 리캡 곡 소리 구간의 표에 서명하는 키(SECRETS_KEY에서 용도별로 파생). 키를 바꾸면 내준 표가 모두 무효다 */
 function clipSecret(): Buffer {
   const raw = keyOverride ?? config.secrets.key;
   if (!raw || !isSecretsKey(raw)) throw codedError("SECRETS_KEY_MISSING", L.config.secretsUnavailable());
-  return expand(Buffer.from(raw.trim(), "base64"), "musicbot recap-clip v1 sign", 32);
+  return deriveKey(raw, "musicbot recap-clip v1 sign", 32);
 }
 
 /** 리캡 그림 프록시의 표에 서명하는 키(SECRETS_KEY에서 용도별로 파생). 키를 바꾸면 내준 표가 모두 무효다 */
 function artSecret(): Buffer {
   const raw = keyOverride ?? config.secrets.key;
   if (!raw || !isSecretsKey(raw)) throw codedError("SECRETS_KEY_MISSING", L.config.secretsUnavailable());
-  return expand(Buffer.from(raw.trim(), "base64"), "musicbot recap-art v1 sign", 32);
+  return deriveKey(raw, "musicbot recap-art v1 sign", 32);
 }
 
 /**
@@ -198,8 +193,7 @@ function artSecret(): Buffer {
 function erasureKey(): { key: Buffer; id: string } {
   const raw = keyOverride ?? config.secrets.key;
   if (!raw || !isSecretsKey(raw)) throw codedError("SECRETS_KEY_MISSING", L.config.secretsUnavailable());
-  const ikm = Buffer.from(raw.trim(), "base64");
-  return { key: expand(ikm, "musicbot account-erasure v1 hmac", 32), id: expand(ikm, "musicbot account-erasure v1 key-id", 8).toString("hex") };
+  return { key: deriveKey(raw, "musicbot account-erasure v1 hmac", 32), id: deriveKey(raw, "musicbot account-erasure v1 key-id", 8).toString("hex") };
 }
 
 // 테스트: 인자 없이 호출하면 config의 키로 돌아간다

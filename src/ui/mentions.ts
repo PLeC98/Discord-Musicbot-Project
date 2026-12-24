@@ -47,7 +47,7 @@ function linkLabel(text: string, { emojiLinks = false } = {}) {
 const channelMention = (id: string) => `<#${id}>`;
 
 /**
- * 오류, 거절 안내의 값을 디스코드 형식으로: 채널, 명령은 멘션, 봇 개발자는 소스 저장소 링크(.env의 SOURCE_REPO_URL, 없으면 원본).
+ * 오류, 거절 안내의 값을 디스코드 형식으로: 채널, 명령은 멘션, 봇 개발자는 소스 저장소 링크(운영 설정값 SOURCE_REPO_URL, 없으면 원본).
  * T는 그 안내의 문구표, guildId는 안내를 보여 주는 서버
  */
 const discordLook = (T: SharedText, guildId: string | null): LinkLook => ({ channel: channelMention, developer: () => `[${T.errors.PLAIN.developer()}](${config.bot.sourceRepo})`, command: (name) => commandMention(name, guildId) });

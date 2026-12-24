@@ -47,9 +47,9 @@ test("normalizeHost: 소문자, IDNA, 포트와 끝의 점 제거, IPv6 대괄�
 });
 
 test("allowedHost: 공개 주소의 호스트, localhost, IP, 점 없는 호스트 이름, 로컬 도메인만 허용한다", () => {
-  for (const host of ["music.example.com", "localhost", "app.localhost", "127.0.0.1", "192.168.0.10", "[::1]", "[fd00::1]", "mypc", "nas.local", "a.home.arpa", "bot.internal", "router.lan"]) assert.equal(allowedHost(host, "music.example.com"), true, host);
-  for (const host of ["evil.com", "music.example.com.evil.com", "localhost.evil.com", "lan.evil.com", "xn--bcher-kva.de"]) assert.equal(allowedHost(host, "music.example.com"), false, host);
-  assert.equal(allowedHost("music.example.com", null), false, "공개 주소가 없으면 외부 도메인은 허용하지 않는다");
+  for (const host of ["music.example.com", "localhost", "app.localhost", "127.0.0.1", "192.168.0.10", "[::1]", "[fd00::1]", "mypc", "nas.local", "a.home.arpa", "bot.internal", "router.lan"]) assert.equal(allowedHost(host, ["music.example.com"]), true, host);
+  for (const host of ["evil.com", "music.example.com.evil.com", "localhost.evil.com", "lan.evil.com", "xn--bcher-kva.de"]) assert.equal(allowedHost(host, ["music.example.com"]), false, host);
+  assert.equal(allowedHost("music.example.com", []), false, "공개 주소가 없으면 외부 도메인은 허용하지 않는다");
 });
 
 /** 원시 HTTP 요청을 보내고 상태 코드와 본문을 반환한다(fetch는 Host를 바꿀 수 없다). 요청을 쓴 뒤 소켓을 먼저 닫지 않는다(닫으면 대시보드가 끊긴 연결로 보고 응답하지 않는다) */
@@ -87,7 +87,7 @@ test("대시보드 앱: 허용하지 않은 Host, 요청 대상, X-Forwarded-Hos
     const evil = await get("Host: evil.com");
     assert.equal(evil.status, 403);
     assert.match(evil.body, /evil\.com/);
-    assert.match(evil.body, /DASHBOARD_URL/);
+    assert.match(evil.body, /setup:bot/);
     assert.equal((await raw(port, "GET / HTTP/1.1\r\nHost: evil.com")).status, 403, "화면 파일보다 앞");
     assert.equal((await get("Host: 127.0.0.1\r\nX-Forwarded-Host: music.example.com, evil.com")).status, 403, "X-Forwarded-Host의 모든 값");
     assert.equal((await get("Host: evil.com\r\nX-Forwarded-Host: localhost")).status, 403, "리바인딩 페이지가 붙인 X-Forwarded-Host로 Host를 덮어쓰지 못한다");
@@ -135,7 +135,7 @@ test("차단 안내 쪽은 보낸 사람의 언어(Accept-Language, 없으면 �
 test("신뢰하지 않는 홉의 X-Forwarded-Host는 보지 않는다(그 값으로 막지도 않는다)", () => {
   const req = fake<Request>({ app: { get: () => () => false }, url: "/", socket: { remoteAddress: "203.0.113.5" }, rawHeaders: ["Host", "music.example.com", "X-Forwarded-Host", "evil.com"], headers: { host: "music.example.com", "x-forwarded-host": "evil.com" } });
   let passed = false;
-  hostCheck("https://music.example.com")(req, fake<Response>({}), () => (passed = true));
+  hostCheck(["https://music.example.com"])(req, fake<Response>({}), () => (passed = true));
   assert.equal(passed, true);
 });
 

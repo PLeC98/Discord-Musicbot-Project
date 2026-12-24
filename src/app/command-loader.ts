@@ -4,13 +4,14 @@
 import type { HelpEntry } from "../ui/help-lines.ts";
 import { rule, type RuleProblem } from "../rules/rule-problem.ts";
 import { ruleLogText } from "../rules/text/index.ts";
-import { REST, RESTJSONErrorCodes, Routes, type AutocompleteInteraction, type ChatInputCommandInteraction, type RESTPostAPIApplicationCommandsJSONBody, type RESTPutAPIApplicationCommandsResult } from "discord.js";
+import { ApplicationIntegrationType, REST, RESTJSONErrorCodes, Routes, type AutocompleteInteraction, type ChatInputCommandInteraction, type RESTPostAPIApplicationCommandsJSONBody, type RESTPutAPIApplicationCommandsResult } from "discord.js";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import config from "../config/index.ts";
 import { appIdOf } from "../infra/app-id.ts";
 import { onTunablesChanged } from "../config/tunables-changed.ts";
+import { onDocsChanged } from "../config/documents.ts";
 import { COMMANDS } from "../discord/commands/index.ts";
 import { rememberCommandIds } from "../ui/command-mentions.ts";
 import { codeOf, messageOf } from "../rules/error-kind.ts";
@@ -53,9 +54,13 @@ function enabledCommands() {
   return COMMANDS.filter((command) => command.enabled?.() ?? true);
 }
 
-/** 배포용 JSON. 본 문구는 봇 기본 언어(C)이고 다른 언어는 지역화 키에 단다 */
+/**
+ * 배포용 JSON. 본 문구는 봇 기본 언어(C)이고 다른 언어는 지역화 키에 단다.
+ * 앱의 사용자 설치가 켜져 있어도 개인 계정에는 명령이 나오지 않게 서버 설치에만 등록한다(디스코드는 전역 명령에서만 이 값을 받는다)
+ */
 function definitions(C: CommandsText = textFor(botLanguage()).commands) {
-  return enabledCommands().map((command) => localizeCommand(command.data(C).toJSON()));
+  const contexts = config.discord.guildId ? {} : { integration_types: [ApplicationIntegrationType.GuildInstall] };
+  return enabledCommands().map((command) => ({ ...localizeCommand(command.data(C).toJSON()), ...contexts }));
 }
 
 /**
@@ -65,13 +70,15 @@ function definitions(C: CommandsText = textFor(botLanguage()).commands) {
 function followEnabledCommands(load: () => void, deploy: () => void, defined: () => unknown = definitions) {
   const shapeOf = () => JSON.stringify(defined());
   let shape = shapeOf();
-  return onTunablesChanged(() => {
+  const follow = () => {
     const now = shapeOf();
     if (now === shape) return;
     shape = now;
     load();
     deploy();
-  });
+  };
+  const offs = [onTunablesChanged(follow), onDocsChanged(follow)];
+  return () => offs.forEach((off) => off());
 }
 
 // 명령 정의 + 배포 대상(앱, 범위, 서버)의 해시. 어느 하나라도 바뀌면 재배포한다
@@ -80,7 +87,7 @@ function deployFingerprint(scope: string, guildId: string | null, commands: unkn
   return crypto.createHash("sha256").update(src).digest("hex");
 }
 
-/** 마지막 배포 기록. guildId는 등록한 서버(전역이면 null, 대상을 적기 전의 파일이면 undefined) */
+/** 마지막 배포 기록. guildId는 등록한 서버(전역이면 null, 기록이 없거나 읽지 못했으면 undefined) */
 type Deployed = { fingerprint: string | null; guildId: string | null | undefined };
 
 // 읽지 못하면 재배포한다(안전한 쪽). 파일이 없는 것은 첫 배포라 남기지 않는다
@@ -125,8 +132,6 @@ async function deployCommands({ force = false, hashPath = HASH_PATH, put = putCo
 
   const before = readDeployed(hashPath);
   if (!force && before.fingerprint === fingerprint) {
-    // 지문이 같으면 지금 대상에 등록돼 있다. 대상을 적기 전의 파일이면 대상을 채워 둔다(나중에 대상을 바꾸면 옛 서버를 비우게)
-    if (before.guildId === undefined) writeDeployed(hashPath, fingerprint, guildId);
     try {
       rememberCommandIds(await get(route), guildId);
     } catch (error) {

@@ -15,6 +15,7 @@ import { bestEffort } from "../../infra/best-effort.ts";
 import { requireOwner } from "../middleware/require-owner.ts";
 import { requireRecentLogin } from "../middleware/recent-login.ts";
 import { sendProblem } from "../problem.ts";
+import { afterResponse } from "../after-response.ts";
 import { ranBy } from "../ran-by.ts";
 import { codeOf, errorProblem, messageOf } from "../../rules/error-kind.ts";
 import * as tunables from "../../store/tunables.ts";
@@ -181,7 +182,7 @@ vendorRouter.post("/bgutil/restart-after-install", (req, res) => {
   const restartNow = () => restart(by, { announce });
   if (bgutilAutoInstall.job() === null && bgutilAutoInstall.deps.active() !== null) {
     log.warn({ sub: "admin" }, L.dashboard.bgutilRestartNow({ announce, by }));
-    res.on("finish", restartNow);
+    afterResponse(res, restartNow);
     return res.status(202).json({ restarting: true, reserved: false } satisfies BgutilRestartReply);
   }
   if (!bgutilAutoInstall.reserve(restartNow)) return sendProblem(res, "bgutil-not-installing");

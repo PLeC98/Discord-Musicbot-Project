@@ -53,7 +53,7 @@ test("설정값의 문제는 기동을 멈추지 않고(tuneProblems) 그 필드
 test(".env에 남은 설정값 이름은 읽지 않고 경고만 한다", () => {
   const { warnings, cfg } = load({ OWNER_ID: "987654321098765432", RATE_LIMIT_API_MAX: "300", QUEUE_MAX_TRACKS: "100" });
   assert.equal(cfg.apiMax, 120);
-  assert.deepEqual(warnings, [".env의 QUEUE_MAX_TRACKS, RATE_LIMIT_API_MAX는 이제 쓰지 않음. 운영자 패널의 일반 탭에서 입력하고 .env에서 삭제하세요"]);
+  assert.deepEqual(warnings, [".env의 QUEUE_MAX_TRACKS는 이제 쓰지 않음. 운영자 패널의 재생 탭에서 입력하고 .env에서 삭제하세요", ".env의 RATE_LIMIT_API_MAX는 이제 쓰지 않음. 운영자 패널의 일반 탭에서 입력하고 .env에서 삭제하세요"]);
   assert.equal(load({ RATE_LIMIT_API_MAX: "300" }, { tunables: { RATE_LIMIT_API_MAX: "200" } }).cfg.apiMax, 200, "설정값 문서가 이긴다");
 });
 
@@ -127,7 +127,7 @@ test("문제는 첫 하나에서 멈추지 않고 모두 모은다", () => {
   assert.ok(problems.some((one) => /GUILD_ID/.test(one)));
 });
 
-test("로그 레벨은 운영 설정값이다. 실시간 로그 탭의 설정 창에서 고치고, .env의 이름은 옮긴 이름으로 알린다. 틀린 값은 그 필드만 기본값으로 둔다", () => {
+test("로그 레벨은 운영 설정값이다. 일반 탭의 로그 설정에서 고치고, .env의 이름은 옮긴 이름으로 알린다. 틀린 값은 그 필드만 기본값으로 둔다", () => {
   const { config: c, tuneProblems } = loadConfig({}, { tunables: { LOG_LEVEL: "debug", LOG_CONSOLE_LEVEL: "warn" } });
   assert.deepEqual([c.logging.level, c.logging.consoleLevel, tuneProblems], ["debug", "warn", []]);
   assert.deepEqual([loadConfig({}).config.logging.level, loadConfig({}).config.logging.consoleLevel], ["info", ""], "기본: info, 터미널은 기록 레벨과 같다");
@@ -137,15 +137,7 @@ test("로그 레벨은 운영 설정값이다. 실시간 로그 탭의 설정 �
   const fromEnv = loadConfig({ DISCORD_TOKEN: "t", CLIENT_SECRET: "s", SECRETS_KEY: KEY, LOG_LEVEL: "debug", LOG_CONSOLE_LEVEL: "info" });
   assert.equal(fromEnv.config.logging.level, "info", ".env의 값은 읽지 않는다");
   const { warnings } = fromEnv;
-  assert.deepEqual(warnings, [".env의 LOG_LEVEL, LOG_CONSOLE_LEVEL은 이제 쓰지 않음. 운영자 패널의 실시간 로그(설정) 탭에서 입력하고 .env에서 삭제하세요"]);
-});
-
-test("자격증명: 봇 토큰, 클라이언트 ID, 시크릿이 없으면 문제(빈 것만 가리킨다). 운영자 ID 는 없어도 경고하지 않는다(앱 소유자로 정한다)", () => {
-  const bare = loadConfig({ SECRETS_KEY: KEY });
-  assert.deepEqual(bare.problems, ['비어 있는 필수 값: DISCORD_TOKEN, CLIENT_SECRET. README의 "설정" 절과 .env.example의 주석을 참고해 .env에 채운 뒤 다시 실행하세요.']);
-  assert.match(loadConfig({ DISCORD_TOKEN: "t", SECRETS_KEY: KEY }).problems[0], /^비어 있는 필수 값: CLIENT_SECRET\./);
-  assert.deepEqual(bare.warnings, []);
-  assert.deepEqual(load({ OWNER_ID: "987654321098765432" }).warnings, []);
+  assert.deepEqual(warnings, [".env의 LOG_LEVEL, LOG_CONSOLE_LEVEL은 이제 쓰지 않음. 운영자 패널의 일반 탭에서 입력하고 .env에서 삭제하세요"]);
 });
 
 test("디스코드 ID: 서버 ID는 형식이 틀리면 멈추고(서버 ID를 비워 전역 배포로 돌리지 않는다), 운영자 ID는 경고만 하고 값을 둔다. 앱 ID는 .env에서 읽지 않는다(봇 토큰으로 읽는다)", () => {
@@ -170,7 +162,7 @@ test(".env.example의 이름은 모두 봇이 읽는 이름이다(예시를 그�
 
 test(".env 파일에 봇이 읽지 않는 이름이 있으면(오타, 예전 설정) 경고한다. 쓰는 이름 목록 없이 읽어 본 이름과 견준다", () => {
   const env = { OWNER_ID: "987654321098765432", SPOTIFY_CLIENT_SECRET: "x", DASHBORD_PORT: "1" };
-  const { warnings } = load(env, { envFileNames: ["OWNER_ID", "SPOTIFY_CLIENT_SECRET", "DASHBORD_PORT", "LOG_FILE_DAYS"] });
+  const { warnings } = load(env, { envFileNames: ["OWNER_ID", "SPOTIFY_CLIENT_SECRET", "DASHBORD_PORT", "DASHBOARD_PORT"] });
   assert.deepEqual(warnings, [".env의 SPOTIFY_CLIENT_SECRET, DASHBORD_PORT는 봇이 읽지 않는 이름. 오타이거나 예전 설정이면 .env에서 삭제하세요(쓰는 이름은 .env.example 참고)"]);
   assert.deepEqual(load(env).warnings, [], "셸이 준 환경 변수(.env 파일에 없는 이름)는 보지 않는다");
   const { config: c } = loadConfig({ SPOTIFY_CLIENT_SECRET: "x", LASTFM_API_KEY: "y" });
@@ -183,14 +175,14 @@ test("개발 서버 허용(DASHBOARD_DEV_ORIGIN)은 실행기가 넘긴 값으�
   assert.deepEqual(load({}, { envFileNames: ["DASHBOARD_DEV_ORIGIN"] }).warnings, [".env의 DASHBOARD_DEV_ORIGIN은 봇이 읽지 않는 이름. 오타이거나 예전 설정이면 .env에서 삭제하세요(쓰는 이름은 .env.example 참고)"]);
 });
 
-test(".env가 없으면 그 문제 하나만 알린다", () => {
-  assert.deepEqual(loadConfig({}, { envFileFound: false }).problems, [".env 파일이 없음. 봇을 실행하면 .env.example로 만들고 비밀 키를 채움. 그 뒤 파일 안의 주석을 참고해 [필수] 값을 채우세요"]);
+test("토큰, 시크릿, 비밀 키가 없는 것은 문제가 아니다(기동이 첫 설정에서 채운다)", () => {
+  const { problems, warnings, config: c } = loadConfig({});
+  assert.deepEqual([problems, warnings], [[], []]);
+  assert.deepEqual([c.discord.token, c.discord.clientSecret, c.secrets.key], ["", null, null]);
+  assert.deepEqual(load({ OWNER_ID: "987654321098765432" }).warnings, []);
 });
 
-test("SECRETS_KEY: 비었거나 32바이트 base64가 아니면 만드는 명령과 함께 멈춘다", () => {
-  const empty = load({ SECRETS_KEY: "" }).problems;
-  assert.equal(empty.length, 1);
-  assert.match(empty[0], /^SECRETS_KEY가 비어 있음\(비밀값 암호화 키\)\. 만들기: node -e .*randomBytes\(32\).* 다시 입력해야 함$/);
+test("SECRETS_KEY: 적었는데 32바이트 base64가 아니면 멈춘다", () => {
   for (const wrong of ["짧다", Buffer.alloc(16).toString("base64"), `${KEY}x`]) {
     assert.match(load({ SECRETS_KEY: wrong }).problems.join(), /SECRETS_KEY가 base64로 인코딩한 32바이트가 아님/, wrong);
   }

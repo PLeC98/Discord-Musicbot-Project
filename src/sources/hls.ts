@@ -50,6 +50,8 @@ type HlsFragments = {
   fetch(part: HlsPart, signal: AbortSignal, progress?: () => void): Promise<Buffer | HlsPour>;
   startedAtMs: number;
   describe(sent: number): LogText;
+  /** 마지막으로 받은 목록의 맨 끝 세그먼트(순번과 경로). 다시 열 때 목록이 그대로인지 본다. 목록이 비었으면 null */
+  newest(): string | null;
   close(): void;
 };
 type Hls = {
@@ -368,6 +370,10 @@ function fragmentsOf(first: { playlist: MediaPlaylist; url: string }, { net, sle
     fetch: (part, signal, progress = ignore) => fetchPart(parts, part, signal, progress),
     startedAtMs,
     describe: (sent) => L.link.hlsProgress({ live: startMs === null, sent, lastSequence, reloads }),
+    newest() {
+      const last = playlist.segments.at(-1);
+      return last ? `${last.sequence} ${new URL(last.url).pathname}` : null;
+    },
     close() {
       closed = true;
     },

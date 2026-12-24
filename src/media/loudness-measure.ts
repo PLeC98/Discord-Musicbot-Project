@@ -206,7 +206,7 @@ class MeasureQueue {
   // 취소돼 다시 큐에 넣을 것이면 true
   async #measure(job: Running): Promise<boolean> {
     const row = audioCache.lookupByAudioKey(job.key);
-    const file = row?.status === "cached" ? (row.file_path ?? audioCache.getFilePath(job.key)) : null;
+    const file = row?.status === "cached" ? audioCache.getFilePath(job.key) : null;
     if (!row || !file || !needsMeasure(job.key)) return false;
     const identity = { sizeBytes: row.file_size_bytes, durationSec: row.duration_sec, audioVersion: row.audio_version };
     const release = audioCache.holdForMeasure(job.key);

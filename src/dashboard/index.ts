@@ -26,7 +26,7 @@ import type { Server } from "node:http";
 import type { X509Certificate } from "node:crypto";
 import { createServer, listenAll } from "./binding.ts";
 import { codeOf, messageOf } from "../rules/error-kind.ts";
-import { callbackUrl, createAuthRouter } from "./routes/auth.ts";
+import { createAuthRouter } from "./routes/auth.ts";
 import { clientFreshness, freshnessWarning } from "./client-freshness.ts";
 import { withGuildName } from "./routes/ai-log.ts";
 import { ADMIN_MOUNTS } from "./routes/admin-mounts.ts";
@@ -58,6 +58,7 @@ import { startStatus } from "./status/index.ts";
 import { countServer } from "../infra/upload-meter.ts";
 import { PROJECT } from "../infra/project-paths.ts";
 import { precompressed } from "./precompressed.ts";
+import { requestTurns } from "./request-turns.ts";
 import { clientIp, trustProxy } from "./client-ip.ts";
 import { warnGate } from "./warn-gate.ts";
 import { browserSide, strictTransport } from "./browser-side.ts";
@@ -66,6 +67,8 @@ import { checkPublicUrl, plaintextGate, siblingCookieNote } from "./plaintext.ts
 import { htmlPage } from "./html-page.ts";
 import { bindLine, bindNotes, inContainer, planBind, reachableAddresses, scopeOf, widenedNote, type BindPlan } from "./bind-plan.ts";
 import { isLoopbackName } from "../rules/net-address.ts";
+import { callbackOf } from "../rules/login-callback.ts";
+import { beginTrial, openBundle, openUrls, trialOpened, trialUrl } from "./address-trial.ts";
 import { checkTls, findTlsFiles, rotateTicketKeys, tlsOptions, watchExpiry, worldReadable, type TlsFiles } from "./tls-files.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
@@ -147,29 +150,64 @@ function cacheAssets(res: Response, file: string) {
   res.setHeader("Cache-Control", ASSETS.test(file) ? "public, max-age=31536000, immutable" : "no-cache");
 }
 
+/**
+ * 화면 파일과 SPA 폴백. 세션보다 앞에 둔다. 세션 스토어(SQLite)가 죽어도 앱 껍데기는 떠서 오류를 화면에 표시할 수 있어야 한다(세션 뒤에 두면 CSS, JS까지 500이라 백지가 된다).
+ * 빌드가 있는지는 요청 때 본다. 봇을 켠 뒤 빌드해도 다시 시작하지 않고 보인다
+ */
+function serveScreen(app: App, clientDist: string) {
+  const indexHtml = path.join(clientDist, "index.html");
+  // 첫 설정 화면은 설정 서버(app/setup)만 연다. 끝난 뒤 옛 주소를 새로고침하면 여기로 온다
+  app.get("/setup.html", (_req, res) => res.redirect("/"));
+  // 빌드할 때 만들어 둔 압축본(.br, .gz)을 먼저 내고, 없거나 받을 수 없으면 원본을 낸다
+  const files = [precompressed(clientDist, cacheAssets), express.static(clientDist, { setHeaders: cacheAssets })];
+  // /api, /auth에는 화면 파일이 없다. 디스크 확인(비동기)을 거치면 requestTurns가 나눈 요청이 다시 한 차례에 몰린다
+  for (const serve of files) app.use((req, res, next) => (COUNTED_LATER.test(req.path) ? next() : serve(req, res, next)));
+  app.get("/{*path}", (req, res, next) => {
+    if (COUNTED_LATER.test(req.path)) return next();
+    if (!fs.existsSync(indexHtml)) return res.type("html").send(htmlPage(req, (T) => T.pages.notBuilt));
+    res.sendFile(indexHtml, { headers: { "Cache-Control": "no-cache" } });
+  });
+}
+
+/** 공개 주소를 기준으로 판단하는 미들웨어를 만든다. 새 주소의 시험이 끝나 공개 주소가 바뀌면 다시 만든다 */
+function followUrls(make: (urls: readonly string[]) => RequestHandler): RequestHandler {
+  let made = "";
+  let run: RequestHandler;
+  return (req, res, next) => {
+    const urls = openUrls();
+    const key = `${trialUrl() ?? ""} ${urls.join(" ")}`;
+    if (key !== made) [made, run] = [key, make(urls)];
+    return run(req, res, next);
+  };
+}
+
+// 시험하는 동안에는 HSTS를 붙이지 않는다. 원래 주소가 같은 호스트의 http면 되돌린 뒤 브라우저가 그리로 가지 못한다
+const hsts = ([url]: readonly string[]): RequestHandler => (trialUrl() ? (_req, _res, next) => next() : strictTransport(url));
+
 // 미들웨어 등록만 하고 listen은 하지 않는다. 등록 순서 자체를 지켜야 해서(정적 에셋이
 // 세션보다 앞, 오류 핸들러가 맨 뒤) 테스트가 실제 앱을 임의 포트에 열어 검증한다.
 // sessionMiddleware: 로그인 세션. 기본은 SQLite 세션이고, 테스트가 저장소가 죽은 상태를 넘긴다
 // deployCommands: 슬래시 명령 등록(운영자의 재등록 버튼), restart: 봇 다시 시작(실행기로 켰을 때만). 조립이 넘긴다
 function createApp(bot: BotContext, { stream, deployCommands, restart = null, sessionMiddleware = createSessionMiddleware(), clientDist = PROJECT.dashboardDist }: AppDeps) {
   const app = express();
-  const { url } = config.dashboard;
 
   // X-Forwarded-*는 신뢰하는 홉이 보낸 것만 읽는다(내부 주소, DASHBOARD_TRUST_PROXY). 사용자 IP는 dashboard/client-ip의 clientIp
-  applyTrustProxy(app, config.dashboard.trustProxy);
+  applyTrustProxy(app, openBundle().trustProxy);
   // req.secure, req.protocol을 브라우저 쪽 판정으로 바꾼다. 이것을 읽는 쿠키, 세션, 평문 경고보다 앞에 둔다
-  app.use(browserSide(url));
+  app.use(followUrls(browserSide));
   app.disable("x-powered-by"); // 서버 스택을 광고하지 않는다
 
   // 본문을 다 받지 않은 채 응답하면 연결을 닫는다(응답 헤더를 쓸 때 판단하므로 맨 앞에 둔다)
   app.use(closeOnUnreadBody);
   // 소켓의 마지막 요청을 기록한다(세션이 끝나 소켓을 닫을 때 keep-alive의 다음 요청을 건드리지 않게 한다). 정적 파일 미들웨어보다 앞에 둔다
   app.use(sessionRequests.noteSocket);
+  // 몰려온 요청을 나눠 처리한다. 부하가 큰 미들웨어보다 앞에 둔다
+  app.use(requestTurns());
   app.use(securityHeaders);
   app.use(bootMark);
-  app.use(strictTransport(url));
+  app.use(followUrls(hsts));
   // 허용하지 않은 호스트로 온 요청(DNS 리바인딩)을 막는다. 정적 파일, 세션보다 앞에 둔다
-  app.use(hostCheck(url));
+  app.use(followUrls(hostCheck));
   // 인터넷 평문 접속은 모든 응답을 안내로 바꾼다(DASHBOARD_ALLOW_PLAINTEXT로만 푼다). 정적 파일, 세션보다 앞에 둔다
   app.use(plaintextGate(config.dashboard.allowPlaintext));
   // 로그인 없이 받는 경로(오류 설명, 파비콘, 로그인 배경, 화면 폴백)의 요청 제한. 세션 전이라 IP로 센다. /api, /auth는 아래에서 따로 센다
@@ -183,20 +221,9 @@ function createApp(bot: BotContext, { stream, deployCommands, restart = null, se
   // 로그인 배경 정보, 파일(로그인 없이). 화면 폴백보다 앞에 둔다
   app.use(publicLoginBackgroundRouter);
 
-  // 정적 에셋과 SPA 폴백은 세션보다 앞에 둔다. 세션 스토어(SQLite)가 죽어도 앱 껍데기는 떠서
-  // 오류를 화면에 표시할 수 있어야 한다. 세션 뒤에 두면 CSS/JS까지 500이라 백지가 된다.
-  // 빌드가 있는지는 요청 때 본다. 봇을 켠 뒤 빌드해도 다시 시작하지 않고 보인다
-  const indexHtml = path.join(clientDist, "index.html");
-  // 빌드할 때 만들어 둔 압축본(.br, .gz)을 먼저 내고, 없거나 받을 수 없으면 원본을 낸다
-  app.use(precompressed(clientDist, cacheAssets));
-  app.use(express.static(clientDist, { setHeaders: cacheAssets }));
-  app.get("/{*path}", (req, res, next) => {
-    if (COUNTED_LATER.test(req.path)) return next();
-    if (!fs.existsSync(indexHtml)) return res.type("html").send(htmlPage(req, (T) => T.pages.notBuilt));
-    res.sendFile(indexHtml, { headers: { "Cache-Control": "no-cache" } });
-  });
+  serveScreen(app, clientDist);
 
-  app.use(cors(createCorsOptions(url, { allowDevOrigin: config.dashboard.devOrigin })));
+  app.use(followUrls(([url]) => cors(createCorsOptions(url, { allowDevOrigin: config.dashboard.devOrigin }))));
   app.use(sessionMiddleware);
   // 로그인한 요청을 그 세션에 묶는다(세션이 끝나면 진행 중인 요청을 멈춘다, 끝난 세션과 로그인하지 않은 세션은 저장하지 않는다)
   app.use(sessionRequests.bind);
@@ -286,12 +313,13 @@ function writeScope(file: string, scope: string) {
  * 못 열면 봇은 대시보드 없이 돈다. 연 서버를 반환한다. scopeFile: 연 범위를 적는 파일(테스트가 임시 폴더로 바꾼다)
  */
 async function openDashboard(app: App, { scopeFile = SCOPE_FILE, container = inContainer(), certsDir = PROJECT.certs }: { scopeFile?: string; container?: boolean; certsDir?: string } = {}): Promise<Server[]> {
-  const { url, port, host, allowPlaintext } = config.dashboard;
+  const { allowPlaintext } = config.dashboard;
+  const { url, port, host } = openBundle();
   const tls = loadTls(certsDir);
   if (tls === "error") return [];
   // 인증서 파일로 열면 봇 포트는 TLS만 받아 그 포트로 오는 평문이 없고, 공개 주소도 https다
   if (!tls && !(await plainUrlAllowed(url, allowPlaintext))) return [];
-  const plan = planBind({ envHost: host, url, container, certs: Boolean(tls) });
+  const plan = planBind({ envHost: host || null, url, container, certs: Boolean(tls) });
   const opened = await listenAll(() => createServer(app, tls ? tls.options : undefined), plan.hosts, port);
   if (!opened.servers.length) return [];
   // 봇 상태 탭의 업로드에 대시보드가 보낸 양을 넣는다
@@ -337,8 +365,9 @@ function logTls(tls: LoadedTls) {
 
 /** 인증서 파일을 찾아 확인한다(dashboard/tls-files). 없으면 null, 문제가 있으면 원인을 error로 남기고 "error"(대시보드를 열지 않는다) */
 function loadTls(certsDir: string): LoadedTls | null | "error" {
-  const { url, tlsCert, tlsKey } = config.dashboard;
-  const found = findTlsFiles({ envCert: tlsCert, envKey: tlsKey, root: PROJECT.root, certsDir });
+  const { tlsCert, tlsKey } = config.dashboard;
+  const { url } = openBundle();
+  const found = findTlsFiles({ envCert: tlsCert, envKey: tlsKey, root: PROJECT.userData, certsDir });
   if (found.error) {
     log.error(L.dashboard.tlsFilesRefused({ reason: found.error }));
     return "error";
@@ -374,12 +403,12 @@ function loadTls(certsDir: string): LoadedTls | null | "error" {
 
 /** 연 뒤의 기동 진단: 넓어진 범위, 연 범위에 따른 안내, 콜백 주소, 화면 빌드, 개발 모드 */
 function logOpened(plan: BindPlan, scopeFile: string, container: boolean, scheme: "http" | "https") {
-  const { url, port, host } = config.dashboard;
+  const { url, port, host } = openBundle();
   const widened = widenedNote(readScope(scopeFile), plan);
-  for (const note of [...(widened ? [widened] : []), ...bindNotes(plan, { url, port, envHost: host, container, scheme, reachable: reachableAddresses() })]) log[note.level](note.text);
+  for (const note of [...(widened ? [widened] : []), ...bindNotes(plan, { url, port, envHost: host || null, container, scheme, reachable: reachableAddresses() })]) log[note.level](note.text);
   writeScope(scopeFile, scopeOf(plan));
   // 로그인이 디스코드 승인 화면에서 막히면(콜백 주소 미등록) 봇은 알 길이 없다. 등록할 주소를 늘 보여 준다
-  log.info(L.dashboard.oauthRedirectHint({ url: callbackUrl() }));
+  log.info(L.dashboard.oauthRedirectHint({ url: callbackOf(url) }));
   // 기동 준비(app/startup-prepare) 단계에서 빌드하지 못했으면 기존 화면이 새 서버와 어긋난다
   const stale = freshnessWarning(clientFreshness(PROJECT.dashboardDist, PROJECT.root));
   if (stale) log.warn(stale);
@@ -388,7 +417,9 @@ function logOpened(plan: BindPlan, scopeFile: string, container: boolean, scheme
 }
 
 /** 대시보드를 띄운다. app과 함께 대시보드 밖(계정 삭제)이 쓰는 훅을 반환한다. endSessions: 해당 사용자의 모든 로그인 세션을 끝내고 끝낸 수 */
-function startDashboard(bot: BotContext, { stream, deployCommands, restart }: AppDeps) {
+function startDashboard(bot: BotContext, { stream, deployCommands, restart = null }: AppDeps) {
+  // 저장해 둔 새 주소가 있으면 이번 실행은 그 주소로 연다
+  beginTrial(restart);
   const sessionStore = new SqliteSessionStore();
   const app = createApp(bot, { stream, deployCommands, restart, sessionMiddleware: createSessionMiddleware({ store: sessionStore }) });
   // 봇 상태 탭의 측정, 최근 15분, 게이트웨이 재연결은 화면을 열기 전부터 모은다
@@ -410,10 +441,16 @@ function startDashboard(bot: BotContext, { stream, deployCommands, restart }: Ap
     if (aiRequests.isOpen()) aiRequests.rotate(config.aiLog.maxBytes);
   });
 
-  logTrustProxy(trustProxy(config.dashboard.trustProxy));
+  logTrustProxy(trustProxy(openBundle().trustProxy));
   // CLIENT_SECRET이 맞는지 디스코드에 확인한다(틀리면 아무도 로그인하지 못한다). 기다리지 않는다
   void startClientSecretCheck();
-  openDashboard(app).catch((error: unknown) => log.error(L.dashboard.startFailed({ error: messageOf(error) })));
+  openDashboard(app).then(
+    (servers) => trialOpened(servers.length > 0),
+    (error: unknown) => {
+      log.error(L.dashboard.startFailed({ error: messageOf(error) }));
+      trialOpened(false);
+    },
+  );
 
   return { app, endSessions: (userId: string) => endAllSessions(sessionStore, userId) };
 }

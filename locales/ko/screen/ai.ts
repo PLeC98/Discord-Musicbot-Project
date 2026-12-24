@@ -38,7 +38,7 @@ const model = {
   accountHint: "발급받은 JSON을 그대로 붙여넣어요. 프로젝트를 비우면 그 안의 project_id를 써요.",
   keyMoved: "키를 저장한 뒤 주소가 바뀌어 지금 주소로는 키를 보내지 않아요. 이 주소로 쓰려면 키를 다시 저장해 주세요.",
   keyMovedRegion: "JSON을 저장한 뒤 리전이 바뀌어 지금 리전으로는 보내지 않아요. 이 리전으로 쓰려면 다시 저장해 주세요.",
-  keyAgain: "저장된 키를 복호화할 수 없어요(암호화 키 SECRETS_KEY가 바뀌었거나 값이 손상됐어요). 다시 저장해 주세요.",
+  keyAgain: "저장된 키를 복호화할 수 없어요(봇의 비밀 키가 바뀌었거나 값이 손상됐어요). 다시 저장해 주세요.",
   insecure: "지금 평문(HTTP)으로 접속 중이에요. 키가 암호화되지 않은 채 네트워크로 전송돼요.",
   staleUrl: "주소를 고쳤지만 아직 저장하지 않았어요. 저장 전에는 키 없이 보내요.",
   model: "모델",
@@ -46,6 +46,11 @@ const model = {
   refreshList: "모델 목록 새로고침",
   manualTip: "목록을 불러오지 못했으면 직접 입력해야 해요",
   manual: "직접 입력",
+  prices: "가격 ($/1M tok)",
+  priceInput: "입력",
+  priceOutput: "출력",
+  priceCached: "캐시 입력",
+  priceCachedTip: "비워 두면 입력 가격으로 계산해요.",
   hide: "목록에서 모델 숨기기",
   /** 숨기기 설명: 앞, 와일드카드 기호, 뒤 */
   hideHelpBefore: "불러온 목록에서 제외해요. ",
@@ -223,7 +228,7 @@ const log = {
 // 사용량 통계
 const usage = {
   title: "사용량 통계",
-  desc: "AI 보조 요청의 토큰과 비용 통계예요. 비용은 models.dev의 데이터로 추정한 수치예요.",
+  desc: "AI 보조 요청의 토큰과 비용 통계예요. 비용은 models.dev의 데이터나 직접 입력한 가격으로 추정한 수치예요.",
   periods: { 7: "7일", 30: "30일", 90: "90일", 0: "전체" } as Record<number, string>,
   sources,
   refresh: "새로고침",
@@ -320,7 +325,7 @@ const items = { model: "모델", prompt: "프롬프트", advanced: "고급 설�
 /** 프로바이더 이름 중 그 언어의 이름을 따로 두는 것(나머지는 상표 이름 그대로) */
 const providerNames: Partial<Record<string, string>> = { off: "사용하지 않음", vertex: "Vertex AI (Gemini 네이티브)", custom: "OpenAI 호환 (직접 입력)" };
 /** 프로바이더 그룹 이름 */
-const providerGroups: Record<ProviderGroup, string> = { local: "로컬", cloud: "클라우드", gateway: "게이트웨이", direct: "직접" };
+const providerGroups: Record<ProviderGroup, string> = { local: "로컬", cloud: "클라우드", gateway: "게이트웨이", direct: "커스텀" };
 const providerOff = "사용하지 않음";
 /** 버텍스 주소를 보일 때 아직 모르는 칸 */
 const endpointProject = "[프로젝트 ID]";

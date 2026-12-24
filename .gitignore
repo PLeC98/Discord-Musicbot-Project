@@ -1,23 +1,23 @@
-.env
+# 사용자 데이터(DB, 로그, 캐시, 받은 도구, 인증서, .env)
+userdata/
+
 node_modules/
 dashboard/dist/
 *.tmp
 
+# 예전 위치에 남은 사용자 데이터. 옮기기 전에 커밋되지 않게 무시한다
+.env
 audio_cache/
 database/
+vendor/
+certs/
 *.log
 logs/
 
 # 커버리지 결과(pnpm run test:coverage)
 coverage/
 
-# 외부 도구 저장 경로 (ffmpeg, yt-dlp, bgutil)
-vendor/
-
 # 개발 작업용 파일/디렉터리
 notes/
 CLAUDE.md
 .claude/
-
-# 대시보드에 사용할 SSL (HTTPS) 인증서 경로
-certs/

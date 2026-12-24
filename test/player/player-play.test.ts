@@ -13,6 +13,7 @@ import * as loudness from "../../src/store/loudness.ts";
 import * as guildSettings from "../../src/store/guild-settings.ts";
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { renderLogText } from "../../src/infra/log/log-text.ts";
 import { AudioSplicer } from "../../src/media/audio-splicer.ts";
 import { gainOf } from "../../src/rules/volume-gain.ts";
 import { AudioPlayerStatus, StreamType } from "@discordjs/voice";
@@ -790,7 +791,7 @@ test("직접 지정한 직접 링크가 여는 순간 사라졌으면 이번 재
   p.releaseAudioProtection();
 });
 
-test("인터넷 라디오는 라이브로 튼다. 다운로드해 두지 않고, 끝나면 방송이 끝난 것으로 본다", async () => {
+test("인터넷 라디오는 라이브로 튼다. 다운로드해 두지 않는다", async () => {
   const p = h.makePlayer();
   p.currentTrack = tracks.direct("https://radio.test/live.mp3", { isLive: true, liveStatus: "is_live" });
   behavior.stream = () => ({ url: "https://radio.test/live.mp3", platform: "direct", liveStatus: "is_live" });
@@ -801,6 +802,26 @@ test("인터넷 라디오는 라이브로 튼다. 다운로드해 두지 않고,
   assert.equal(p.isLive, true, "위치 이동과 반복을 막는다");
   assert.equal(calls.downloads.length, 0);
   assert.deepEqual(calls.directStreams, ["https://radio.test/live.mp3"]);
+});
+
+test("인터넷 라디오의 연결이 닫히면 응답이 정상으로 끝나도 끊긴 것으로 기록한다. 끝이 있는 라이브는 기록하지 않는다", async () => {
+  for (const [endless, want] of [
+    [true, "라디오 연결이 닫힘"],
+    [false, null],
+  ] as const) {
+    const p = h.makePlayer();
+    p.currentTrack = tracks.direct("https://radio.test/live.mp3", { isLive: true, liveStatus: "is_live" });
+    behavior.stream = () => ({ url: "https://radio.test/live.mp3", platform: "direct", liveStatus: "is_live" });
+    const body = Object.assign(new PassThrough(), { live: true, bounded: false, endless });
+    behavior.directStream = () => body;
+
+    await playOnce(p);
+    body.end(Buffer.alloc(64));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const broken = p.playback?.input?.broken;
+    assert.equal(broken ? renderLogText(broken) : null, want, `endless=${endless}`);
+  }
 });
 
 test("출처 이름을 platform에 쓰는 음원 곡도 서술자가 direct면 DirectLink로 연다", async () => {
@@ -1642,11 +1663,12 @@ test("트는 사이에 플레이어가 버려지면 틀지 않고 출력을 dest
 
 test("끊긴 라이브를 다시 여는 사이에 플레이어가 버려지면 끝 처리가 다음 곡으로 넘기지 않는다", async () => {
   const p = h.makePlayer();
+  h.fastReconnect(p);
   p.play = async () => ({ ok: false, code: "disposed" });
-  assert.equal(await p._reopenLive("곡"), true);
+  assert.equal(await p.reconnect.run("곡", 1), true);
   // 종료 중이라 붙지 않았을 때도 넘기지 않는다
   p.play = async () => ({ ok: false, code: "bot-shutting-down" });
-  assert.equal(await p._reopenLive("곡"), true);
+  assert.equal(await p.reconnect.run("곡", 1), true);
   h.dispose(p);
 });
 
@@ -1919,7 +1941,7 @@ test("다운로드 전에 길이를 몰랐던 곡(직접 링크)은 동시에 �
         // 진짜 다운로드처럼 캐시에 잰 길이를 적고 표시를 채운다
         const key = `dl:${md5("https://files.test/len.mp3")}`;
         const file = h.writeCacheFile(key);
-        audioCache.recordDownloadComplete(key, file, 4, t, { durationSec: 123.4 });
+        audioCache.recordDownloadComplete(key, 4, t, { durationSec: 123.4 });
         Object.assign(t, { duration: 123.4, durationSource: "measured" });
         done(file);
       };

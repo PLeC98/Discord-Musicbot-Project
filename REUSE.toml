@@ -21,6 +21,7 @@ path = [
   ".prettierrc",
   ".github/CODEOWNERS",
   "dashboard/index.html",
+  "dashboard/setup.html",
   "dashboard/src/assets/eq-*.webp",
   "scripts/twemoji-font.py",
   "test/fixtures/**",
@@ -91,6 +92,11 @@ SPDX-License-Identifier = "Unicode-3.0"
 path = ["data/yt-dlp-signing-key.asc", "test/fixtures/ytdlp/**"]
 SPDX-FileCopyrightText = "yt-dlp contributors"
 SPDX-License-Identifier = "Unlicense"
+
+[[annotations]]
+path = ["data/cloudflare-signing-key.asc", "test/fixtures/cloudflared/**"]
+SPDX-FileCopyrightText = "Cloudflare, Inc."
+SPDX-License-Identifier = "Apache-2.0"
 
 # 시험 입력 가운데 다른 곳에서 가져온 것
 [[annotations]]

@@ -6,12 +6,15 @@
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";
 
 // 목록
-const listTitle = (count: number | null, max: number) => (count === null ? "자동재생" : `자동재생 (${count}/${max})`);
+const title = "자동재생";
+const enable = "자동재생 켜기";
+/** 장르 목록의 헤더(뒤에 개수가 붙는다) */
+const genres = "장르";
 const addGenre = "장르 추가";
-const resetGenres = "자동재생 장르 초기화";
-const importGenres = "장르 불러오기";
 const imported = (count: number) => `장르 ${count}개를 불러왔어요`;
 const importedNote = (renamed: number) => (renamed ? `저장하면 반영돼요. 식별자가 겹친 ${renamed}개는 뒤에 숫자를 붙였어요.` : "저장하면 반영돼요.");
+const importedAll = "자동재생 설정을 불러왔어요";
+const importOneAll = "전체 내보내기 파일은 하나만 불러올 수 있어요";
 const importBad = "장르 파일이 아니라 불러오지 않았어요";
 const importDropped = "이 봇이 지원하지 않는 출처는 빼고 불러왔어요";
 const droppedLine = (genre: string, types: string[]) => `${genre}: ${types.join(", ")}`;
@@ -22,8 +25,10 @@ const global = "전역 설정";
 const dragToReorder = "드래그해서 순서 바꾸기";
 const noName = "이름 없음";
 const sourceCount = (count: number) => `출처 ${count}`;
-const empty = "장르가 없어요. 오른쪽 위 + 로 추가해요";
+const empty = "장르가 없어요. 위의 +로 추가해요";
 const savedNote = "다음 자동재생부터 반영돼요";
+/** 자동재생을 껐거나 장르가 없게 저장했다. 켜 둔 서버의 자동재생도 함께 꺼진다 */
+const savedOffNote = "바로 반영돼요";
 
 // 장르 편집
 const label = "표시 이름";
@@ -47,7 +52,6 @@ const problems = {
   duplicate: "같은 식별자의 장르가 있어요",
   /** 식별자가 빈 장르를 검사에 넘길 때 쓰는 이름 */
   unnamed: "식별자 없는 장르",
-  noGenres: "장르가 하나도 없어요",
   unknownType: (type: string) => `${type}: 알 수 없는 종류예요. 이 봇은 지원하지 않아요.`,
   unusable: (label: string) => `출처: ${label}\n${label} 키가 없어 해당 출처를 사용하지 않아요. 운영자 패널의 API 키 탭에서 입력해 주세요.`,
 };
@@ -86,4 +90,4 @@ const defaults = {
   blockedPlaceholder: "제외할 키워드를 입력하고 Enter",
 };
 
-export { listTitle, addGenre, resetGenres, importGenres, imported, importedNote, importBad, importDropped, droppedLine, importOver, atMost, desc, global, dragToReorder, noName, sourceCount, empty, savedNote, label, labelPlaceholder, id, idPlaceholder, idTip, removeGenre, exportGenre, sources, sourcesDesc, overrides, minDuration, maxDuration, currentGlobal, noGlobalLimit, problems, source, defaults };
+export { title, enable, genres, addGenre, imported, importedNote, importedAll, importOneAll, importBad, importDropped, droppedLine, importOver, atMost, desc, global, dragToReorder, noName, sourceCount, empty, savedNote, savedOffNote, label, labelPlaceholder, id, idPlaceholder, idTip, removeGenre, exportGenre, sources, sourcesDesc, overrides, minDuration, maxDuration, currentGlobal, noGlobalLimit, problems, source, defaults };

@@ -82,13 +82,13 @@ test(".env는 진입 파일의 첫 줄만 읽는다", () => {
 // 설정 검사 글은 설정 모듈을 평가할 때 변환되므로, 로그 언어는 그보다 먼저 정해져 있어야 한다
 test("실행을 시작하는 파일은 다른 무엇보다 먼저 로그 언어를 고른다(.env를 읽는 진입은 읽은 바로 뒤에)", () => {
   assert.ok(
-    ["src/index.ts", "scripts/setup-config.ts", "scripts/launch.ts"].every((rel) => now.startFiles.includes(rel)),
+    ["src/index.ts", "scripts/setup-bot.ts", "scripts/launch.ts"].every((rel) => now.startFiles.includes(rel)),
     now.startFiles.join(", "),
   );
   assert.ok(!now.startFiles.includes("scripts/download.ts"), "다른 파일이 import하는 scripts 모듈은 진입이 아니다");
   assert.deepEqual(now.withoutLogLanguage, [], "첫 import가 app/env-bootstrap 이나 infra/log/choose-at-start");
   const boot = fs.readFileSync(path.join(PROJECT.root, "src", "app", "env-bootstrap.ts"), "utf8");
-  assert.match(boot, /\nloadEnv\(\);\nchooseLogLanguage\(\);\n/, "env-bootstrap 은 .env를 읽은 바로 뒤에 고른다");
+  assert.match(boot, /\nloadEnv\(\);\nloadConnection\(\);\nchooseLogLanguage\(configSource\(\)\);\n/, "env-bootstrap은 .env를 읽은 바로 뒤에 로그 언어를 고른다");
 });
 
 test("로그 언어를 고르는 모듈은 태그 맞추기와 그 데이터 말고 다른 프로젝트 모듈, Node 내장 모듈, 패키지를 import하지 않는다(화면 번들까지 닿고 설정, 로거보다 먼저 돈다)", () => {
@@ -109,8 +109,8 @@ test("로그 문구 진입점은 문구 번들 장치와 로그 문구표만 imp
   assert.deepEqual(now.logTextBareImports, []);
 });
 
-test(".env를 읽지 않는 진입의 첫 줄은 경로 모듈과 Node 내장 모듈만 더 import한다(node_modules 없이 돈다)", () => {
-  assert.deepEqual(now.atStartReach, ["data/cldr-region-groups.json", "src/infra/language-tag.ts", "src/infra/log/choose-at-start.ts", "src/infra/log/choose-language.ts", "src/infra/log/language.ts", "src/infra/project-paths.ts"]);
+test(".env를 읽지 않는 진입의 첫 줄은 경로, 비밀 키, 연결 파일 모듈과 Node 내장 모듈만 더 import한다(node_modules 없이 돈다)", () => {
+  assert.deepEqual(now.atStartReach, ["data/cldr-region-groups.json", "src/infra/bug.ts", "src/infra/connection-file.ts", "src/infra/language-tag.ts", "src/infra/log/choose-at-start.ts", "src/infra/log/choose-language.ts", "src/infra/log/language.ts", "src/infra/project-paths.ts", "src/infra/secret-key.ts"]);
   assert.deepEqual(
     now.atStartBareImports.filter((spec) => !builtinModules.includes(spec.replace(/^node:/, ""))),
     [],

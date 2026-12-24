@@ -57,13 +57,18 @@ const text = holder(build(base));
 
 const textLanguage = ref<Language>(BASE_LANGUAGE);
 
-/** 화면 문구를 그 언어로 바꾼다. 번들을 받는 동안에는 지금 글자를 그대로 둔다 */
+let latest: Language = BASE_LANGUAGE;
+
+/** 화면 문구를 그 언어로 바꾼다. 번들을 받는 동안에는 지금 글자를 그대로 두고, 그사이 다른 언어를 골랐으면 나중에 고른 것만 남는다 */
 async function useTextLanguage(language: Language) {
+  latest = language;
   if (language === textLanguage.value) return;
   const load = language === TEST_LANGUAGE ? async () => pseudoText(base as ScreenSource) : language === BASE_LANGUAGE ? async () => base as ScreenSource : LOADERS[language];
   // 번들이 없는 언어(목록과 번들이 어긋남)는 바꾸지 않는다
   if (!load) return;
-  fillInto(text as unknown as Record<string, unknown>, build(await load()) as unknown as Record<string, unknown>);
+  const source = await load();
+  if (latest !== language) return;
+  fillInto(text as unknown as Record<string, unknown>, build(source) as unknown as Record<string, unknown>);
   textLanguage.value = language;
 }
 
