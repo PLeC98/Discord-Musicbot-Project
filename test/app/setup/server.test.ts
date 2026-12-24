@@ -10,7 +10,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { createDraft, type Draft } from "../../../src/app/setup/draft.ts";
-import { openSetupServer, WRONG_CODES_MAX, type ServerDeps, type SetupServer } from "../../../src/app/setup/server.ts";
+import { openSetupServer, REQUESTS_MAX, WRONG_CODES_MAX, type ServerDeps, type SetupServer } from "../../../src/app/setup/server.ts";
 import type { SetupView } from "../../../src/dashboard/contract/setup.ts";
 import { BASICS, NONE, checksOf } from "../../helpers/setup.ts";
 
@@ -122,6 +122,17 @@ test("터널을 연 동안만 그 호스트 이름의 요청을 받고, 틀린 �
   assert.equal(viewOf(await ask("/api/setup", { headers: away })).progress?.failed, "", "까닭은 이 기기에서 연 화면에만 보인다");
   server.useTunnel(null);
   assert.equal((await ask("/api/setup", { headers: away })).status, 403);
+});
+
+test("한 사람이 요청을 쏟아내면 막고, 다른 사람과 이 기기의 요청은 그대로 받는다", async () => {
+  server.useTunnel({ host: TUNNEL, onAbuse: () => {} });
+  const from = (ip: string) => ask("/", { headers: { Host: TUNNEL, "CF-Connecting-IP": ip, "X-Forwarded-For": ip } }).then((res) => res.status);
+  const seen = new Set<number>();
+  for (let i = 0; i < REQUESTS_MAX; i += 50) for (const status of await Promise.all(Array.from({ length: 50 }, () => from("203.0.113.5")))) seen.add(status);
+  assert.deepEqual([...seen], [200]);
+  assert.equal(await from("203.0.113.5"), 429);
+  assert.equal(await from("203.0.113.6"), 200);
+  assert.equal((await ask("/")).status, 200);
 });
 
 test("끝까지 정하면 확인한 값을 한 번 넘기고, 그 뒤에는 과정만 보인다", async () => {

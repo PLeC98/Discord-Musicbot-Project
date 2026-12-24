@@ -10,6 +10,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { faviconPng } from "../../dashboard/appearance.ts";
 import { createServer } from "../../dashboard/binding.ts";
 import { FAVICON_SIZES } from "../../dashboard/contract/appearance.ts";
@@ -23,6 +24,8 @@ import type { Draft } from "./draft.ts";
 const BODY_LIMIT = "8kb";
 /** 틀린 코드가 이 횟수만큼 들어오면 터널을 닫는다 */
 const WRONG_CODES_MAX = 20;
+/** 한 사람이 1분에 보낼 수 있는 요청 수. 화면을 처음 열 때 받는 파일 수십 개와 상태 조회를 더해도 넉넉하다 */
+const REQUESTS_MAX = 600;
 /** 코드 없이 받는 화면 파일 */
 const SCREEN_FILES = /^\/(?:assets\/(?!.*\.\.)[\w./-]+|theme-boot\.js)$/;
 
@@ -96,6 +99,12 @@ async function openSetupServer({ draft, dist, asked, fallback, languages, logLan
   app.disable("etag");
   app.use(securityHeaders);
   app.use(guard);
+  // 터널로 온 요청은 모두 이 기기에서 온 것으로 보여, Cloudflare가 적어 주는 주소마다 센다
+  const senderOf = (req: Request) => {
+    const from = req.headers["cf-connecting-ip"];
+    return isRemote(req) && typeof from === "string" ? ipKeyGenerator(from) : "local";
+  };
+  app.use(rateLimit({ windowMs: 60_000, limit: REQUESTS_MAX, standardHeaders: false, legacyHeaders: false, keyGenerator: senderOf, handler: (_req, res) => void res.status(429).end() }));
 
   const page = path.join(dist, "setup.html");
   app.get(["/", "/setup.html"], (_req, res) => res.sendFile(page, { headers: { "Cache-Control": "no-cache" } }));
@@ -182,5 +191,5 @@ async function openSetupServer({ draft, dist, asked, fallback, languages, logLan
 }
 type SetupServer = Awaited<ReturnType<typeof openSetupServer>>;
 
-export { openSetupServer, WRONG_CODES_MAX };
+export { openSetupServer, REQUESTS_MAX, WRONG_CODES_MAX };
 export type { SetupServer, ServerDeps };
